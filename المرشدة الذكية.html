@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مرشدتي AI</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: "Tahoma", Arial, sans-serif;
+      background: #f4f7fb;
+      color: #1f2937;
+    }
+
+    header {
+      background: linear-gradient(135deg, #6d5dfc, #4db6e8);
+      color: white;
+      padding: 35px 20px;
+      text-align: center;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 38px;
+    }
+
+    header p {
+      font-size: 18px;
+      margin-top: 10px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 30px auto;
+      padding: 0 20px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 18px;
+      padding: 25px;
+      margin-bottom: 25px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.08);
+    }
+
+    h2 {
+      color: #4f46e5;
+      margin-top: 0;
+    }
+
+    label {
+      display: block;
+      margin: 12px 0 6px;
+      font-weight: bold;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 12px;
+      font-size: 15px;
+      box-sizing: border-box;
+      font-family: inherit;
+    }
+
+    textarea {
+      min-height: 90px;
+      resize: vertical;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 15px;
+    }
+
+    button {
+      background: #4f46e5;
+      color: white;
+      border: none;
+      padding: 14px 25px;
+      border-radius: 14px;
+      font-size: 17px;
+      cursor: pointer;
+      margin-top: 20px;
+    }
+
+    button:hover {
+      background: #3730a3;
+    }
+
+    .result {
+      background: #f9fafb;
+      border-right: 5px solid #4f46e5;
+      padding: 18px;
+      border-radius: 14px;
+      margin-top: 15px;
+      line-height: 1.9;
+    }
+
+    .warning {
+      background: #fff7ed;
+      border-right: 5px solid #f97316;
+      padding: 18px;
+      border-radius: 14px;
+      line-height: 1.8;
+    }
+
+    .footer {
+      text-align: center;
+      color: #6b7280;
+      padding: 30px;
+      font-size: 14px;
+    }
+
+    .tag {
+      display: inline-block;
+      background: #e0e7ff;
+      color: #3730a3;
+      padding: 6px 12px;
+      border-radius: 20px;
+      margin: 5px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <h1>مرشدتي AI</h1>
+  <p>منصة ذكية لإعداد الخطط الإرشادية المخصصة للحالات الطلابية</p>
+  <p>إعداد: أ. زهراء خلف</p>
+</header>
+
+<div class="container">
+
+  <div class="card warning">
+    <strong>تنبيه مهني وخصوصية:</strong>
+    لا يتم إدخال الاسم الحقيقي للطالبة. استخدمي رمزاً مثل: طالبة 001.
+    الذكاء الاصطناعي لا يقدم تشخيصاً طبياً أو نفسياً، بل يقترح خطة إرشادية قابلة لمراجعة المرشدة.
+  </div>
+
+  <div class="card">
+    <h2>بيانات الحالة</h2>
+
+    <div class="grid">
+      <div>
+        <label>رمز الطالبة</label>
+        <input id="studentCode" placeholder="مثال: طالبة 001">
+      </div>
+
+      <div>
+        <label>الصف</label>
+        <select id="grade">
+          <option>الأول الإعدادي</option>
+          <option>الثاني الإعدادي</option>
+          <option>الثالث الإعدادي</option>
+        </select>
+      </div>
+
+      <div>
+        <label>العمر</label>
+        <input id="age" type="number" placeholder="مثال: 13">
+      </div>
+
+      <div>
+        <label>نوع الحالة</label>
+        <select id="caseType">
+          <option>فردية</option>
+          <option>جماعية</option>
+        </select>
+      </div>
+
+      <div>
+        <label>مصدر الإحالة</label>
+        <select id="referral">
+          <option>المعلمة</option>
+          <option>ولية الأمر</option>
+          <option>الإدارة المدرسية</option>
+          <option>الطالبة نفسها</option>
+          <option>ملاحظة المرشدة</option>
+        </select>
+      </div>
+
+      <div>
+        <label>مستوى الخطورة</label>
+        <select id="risk">
+          <option>منخفض</option>
+          <option>متوسط</option>
+          <option>مرتفع</option>
+        </select>
+      </div>
+    </div>
+
+    <label>المشكلة أو الحاجة الإرشادية</label>
+    <textarea id="problem" placeholder="اكتبي وصفاً مختصراً للمشكلة..."></textarea>
+
+    <label>الأثر الدراسي</label>
+    <textarea id="academicImpact" placeholder="مثال: انخفاض التحصيل، تشتت، غياب..."></textarea>
+
+    <label>الأثر الاجتماعي أو السلوكي</label>
+    <textarea id="socialImpact" placeholder="مثال: عزلة، خلافات، بكاء، قلق..."></textarea>
+
+    <label>الإجراءات السابقة</label>
+    <textarea id="previousActions" placeholder="مثال: مقابلة أولية، تواصل مع ولية الأمر..."></textarea>
+
+    <button onclick="generatePlan()">إنشاء الخطة الإرشادية</button>
+  </div>
+
+  <div class="card">
+    <h2>الخطة الإرشادية المقترحة</h2>
+    <div id="output" class="result">
+      أدخلي بيانات الحالة ثم اضغطي على زر إنشاء الخطة.
+    </div>
+  </div>
+
+</div>
+
+<div class="footer">
+  مرشدتي AI © 2026 — نموذج أولي قابل للتطوير
+</div>
+
+<script>
+function generatePlan() {
+  const code = document.getElementById("studentCode").value || "طالبة غير محددة";
+  const grade = document.getElementById("grade").value;
+  const age = document.getElementById("age").value || "غير محدد";
+  const caseType = document.getElementById("caseType").value;
+  const referral = document.getElementById("referral").value;
+  const risk = document.getElementById("risk").value;
+  const problem = document.getElementById("problem").value;
+  const academicImpact = document.getElementById("academicImpact").value;
+  const socialImpact = document.getElementById("socialImpact").value;
+  const previousActions = document.getElementById("previousActions").value;
+
+  let intervention = "";
+
+  if (risk === "مرتفع") {
+    intervention = "توصى المرشدة بمتابعة عاجلة، وإشراك الإدارة وولية الأمر، والنظر في الإحالة للجهة المختصة حسب سياسة المدرسة.";
+  } else if (risk === "متوسط") {
+    intervention = "توصى المرشدة بتنفيذ جلسات فردية منتظمة مع متابعة أسبوعية، وقد يتم إشراك ولية الأمر عند الحاجة.";
+  } else {
+    intervention = "توصى المرشدة بتنفيذ تدخل إرشادي بسيط أو برنامج جماعي وقائي مع متابعة دورية.";
+  }
+
+  const plan = `
+    <h3>أولاً: ملخص الحالة</h3>
+    <p>
+      رمز الحالة: <strong>${code}</strong><br>
+      الصف: ${grade}<br>
+      العمر: ${age}<br>
+      نوع الحالة: ${caseType}<br>
+      مصدر الإحالة: ${referral}<br>
+      مستوى الخطورة: <strong>${risk}</strong>
+    </p>
+
+    <h3>ثانياً: المشكلة أو الحاجة الإرشادية</h3>
+    <p>${problem || "تحتاج الطالبة إلى دعم إرشادي لتحسين التوافق النفسي والاجتماعي داخل البيئة المدرسية."}</p>
+
+    <h3>ثالثاً: الهدف العام</h3>
+    <p>
+      مساعدة الطالبة على تحسين توافقها النفسي والاجتماعي والدراسي، وتنمية مهارات التعامل مع المشكلة بطريقة إيجابية وآمنة.
+    </p>
+
+    <h3>رابعاً: الأهداف الإجرائية</h3>
+    <ul>
+      <li>أن تتعرف الطالبة على طبيعة المشكلة وأثرها عليها.</li>
+      <li>أن تعبّر الطالبة عن مشاعرها بطريقة مناسبة.</li>
+      <li>أن تكتسب مهارات تساعدها على التعامل مع الموقف.</li>
+      <li>أن تطبق الطالبة استراتيجية واحدة على الأقل للتعامل مع الضغوط.</li>
+      <li>أن يظهر تحسن في السلوك أو التفاعل المدرسي خلال فترة المتابعة.</li>
+    </ul>
+
+    <h3>خامساً: خطة الجلسات المقترحة</h3>
+    <ol>
+      <li><strong>الجلسة الأولى:</strong> بناء العلاقة الإرشادية وفهم المشكلة.</li>
+      <li><strong>الجلسة الثانية:</strong> التعرف على المشاعر والأفكار المرتبطة بالمشكلة.</li>
+      <li><strong>الجلسة الثالثة:</strong> تعديل الأفكار السلبية وتعزيز الثقة بالنفس.</li>
+      <li><strong>الجلسة الرابعة:</strong> تدريب الطالبة على مهارات التواصل وحل المشكلات.</li>
+      <li><strong>الجلسة الخامسة:</strong> تطبيق مواقف عملية وتمثيل أدوار.</li>
+      <li><strong>الجلسة السادسة:</strong> التقييم، التغذية الراجعة، وخطة المتابعة.</li>
+    </ol>
+
+    <h3>سادساً: الأساليب الإرشادية المستخدمة</h3>
+    <p>
+      <span class="tag">المقابلة الفردية</span>
+      <span class="tag">الإرشاد المعرفي السلوكي</span>
+      <span class="tag">لعب الأدوار</span>
+      <span class="tag">التعزيز الإيجابي</span>
+      <span class="tag">حل المشكلات</span>
+      <span class="tag">التنفيس الانفعالي</span>
+    </p>
+
+    <h3>سابعاً: أدوات التقييم</h3>
+    <ul>
+      <li>استبانة قبلية وبعدية.</li>
+      <li>ملاحظة سلوك الطالبة.</li>
+      <li>سجل متابعة أسبوعي.</li>
+      <li>رأي المعلمات عند الحاجة.</li>
+      <li>مقابلة ختامية مع الطالبة.</li>
+    </ul>
+
+    <h3>ثامناً: تقييم مستوى التدخل</h3>
+    <p>${intervention}</p>
+
+    <h3>تاسعاً: معلومات إضافية من الحالة</h3>
+    <p>
+      <strong>الأثر الدراسي:</strong> ${academicImpact || "غير مذكور"}<br>
+      <strong>الأثر الاجتماعي/السلوكي:</strong> ${socialImpact || "غير مذكور"}<br>
+      <strong>الإجراءات السابقة:</strong> ${previousActions || "لا توجد إجراءات سابقة مذكورة"}
+    </p>
+  `;
+
+  document.getElementById("output").innerHTML = plan;
+}
+</script>
+
+</body>
+</html>
