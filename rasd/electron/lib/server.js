@@ -20,7 +20,9 @@ function createServer({ handlers, distDir, fontsDir, letterheadPath, onError }) 
   const clients = new Set();
   const downloads = new Map(); // id -> { name, mime, buffer, expires }
 
+  let version = 0;
   const broadcast = (channel) => {
+    version += 1;
     const msg = `event: change\ndata: ${JSON.stringify({ channel, at: Date.now() })}\n\n`;
     for (const res of clients) { try { res.write(msg); } catch (_) { /* ignore */ } }
   };
@@ -81,6 +83,7 @@ function createServer({ handlers, distDir, fontsDir, letterheadPath, onError }) 
     const p = decodeURIComponent(url.pathname);
     if (req.method === 'POST' && p === '/api/call') return handleCall(req, res);
     if (p === '/api/ping') return json(res, { ok: true, app: 'RASD' });
+    if (p === '/api/version') return json(res, { ok: true, v: version });
     if (p === '/api/events') {
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
       res.write('retry: 3000\n\n');

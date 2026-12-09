@@ -1,4 +1,4 @@
-// All data goes through the RASD server (on this computer or the main computer on the network).
+// All data goes through the server (/api/call): the hosted cloud API, or the desktop app's local server.
 const TOKEN_KEY = 'rasd.token';
 export const getToken = () => { try { return localStorage.getItem(TOKEN_KEY); } catch (_) { return null; } };
 export const setToken = (t) => { try { if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); } catch (_) { /* ignore */ } };
@@ -18,12 +18,28 @@ export async function api(channel, ...args) {
   if (res && res.ok) {
     const d = res.data;
     if (d && d.downloadUrl) downloadUrl(d.downloadUrl, d.name);
+    if (d && d.download) downloadBase64(d.download);
+    if (!READ_ONLY.test(channel)) notifyChange();
     return d;
   }
   const err = new Error((res && res.code) || 'UNEXPECTED_ERROR');
   err.code = (res && res.code) || 'UNEXPECTED_ERROR';
   err.data = (res && res.data) || {};
   throw err;
+}
+
+const READ_ONLY = /^(app:info|settings:(public|get)|kiosk:lookup|auth:(verify|session)|network:info|admins:list|cycles:(list|get)|teachers:(list|template)|attendance:(list|presentNow)|stats:|export:|backup:(list|exportPortable))/;
+const listeners = new Set();
+export const onChange = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
+function notifyChange() { listeners.forEach((fn) => { try { fn(); } catch (_) { /* ignore */ } }); }
+
+function downloadBase64({ name, mime, base64 }) {
+  const bin = atob(base64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+  const url = URL.createObjectURL(new Blob([bytes], { type: mime || 'application/octet-stream' }));
+  downloadUrl(url, name);
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
 export function downloadUrl(url, name) {

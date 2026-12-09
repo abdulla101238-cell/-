@@ -17,6 +17,7 @@
     "dist:win:builder": "npm run build:renderer && electron-builder --win nsis --x64"
   },
   "dependencies": {
+    "@netlify/blobs": "^11.1.12",
     "exceljs": "^4.4.0",
     "qrcode": "^1.5.4",
     "sql.js": "^1.17.0"
@@ -29,6 +30,7 @@
     "cross-env": "^10.1.0",
     "electron": "^45.6.2",
     "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
     "lucide-react": "^1.89.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

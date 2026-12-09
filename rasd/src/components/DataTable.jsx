@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDownUp, ArrowDown, ArrowUp, Columns3, FileSpreadsheet, FileText, Printer, Search, Check } from 'lucide-react';
 import { useApp } from '../lib/app';
 import { Button, Empty } from './ui';
-import { printHtml } from '../lib/api';
+import { printHtml, native } from '../lib/api';
 
 /**
  * columns: [{ key, label, render?(row), value?(row) -> sortable/exportable primitive, align?, defaultHidden?, type?: 'number'|'text-id' }]
@@ -83,7 +83,9 @@ export default function DataTable({
   const doExport = async (kind) => {
     setBusy(kind);
     try {
-      if (kind === 'print') {
+      if (kind === 'print' || (kind === 'pdf' && !native())) {
+        // In the browser a PDF is saved from the print window ("Save as PDF"), with the same layout.
+        if (kind === 'pdf') toast(t('pdf_hint'), 'info');
         const r = await call('export:printHtml', buildReport());
         if (r && r.html) printHtml(r.html);
       } else {

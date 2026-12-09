@@ -7,8 +7,8 @@ const { encrypt, decrypt, isEncrypted } = require('./crypto');
 let SQL = null;
 async function loadSql() {
   if (SQL) return SQL;
-  const wasmPath = require.resolve('sql.js/dist/sql-wasm.wasm');
-  const wasmBinary = fs.readFileSync(wasmPath);
+  // The hosted (bundled) server embeds the wasm file and passes it in globalThis.__SQL_WASM__.
+  const wasmBinary = globalThis.__SQL_WASM__ || fs.readFileSync(require.resolve('sql.js/dist/sql-wasm.wasm'));
   SQL = await initSqlJs({ wasmBinary });
   return SQL;
 }
@@ -163,6 +163,7 @@ class Store {
     this.db.run('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);');
     const row = this.get("SELECT value FROM meta WHERE key='schema_version'");
     let v = row ? Number(row.value) : 0;
+    this.migratedNow = v < MIGRATIONS.length;
     while (v < MIGRATIONS.length) {
       this.db.exec('BEGIN');
       try {
@@ -233,7 +234,7 @@ class Store {
 
   /** Write the database atomically to disk (tmp file + fsync + rename). */
   persist() {
-    if (!this.file) { this.dirty = false; return; }
+    if (!this.file) { this.dirty = false; if (this.onChange) this.onChange(); return; }
     let bytes = this.exportBytes();
     if (this.key) bytes = encrypt(bytes, this.key);
     fs.mkdirSync(path.dirname(this.file), { recursive: true });

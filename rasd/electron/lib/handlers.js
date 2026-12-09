@@ -70,22 +70,25 @@ function createHandlers(ctx) {
 
   adm('settings:get', () => ctx.svc.getSettings(), true);
   adm('settings:set', ([patch], m) => ctx.svc.setSettings(patch, m.admin));
-  adm('system:wipe', ([password], m) => {
+  adm('system:wipe', async ([password], m) => {
     if (!ctx.svc.verifyAdminPassword(m.admin.id, password)) throw new AppError('WRONG_PASSWORD');
-    ctx.backups.create('prewipe');
+    await ctx.backups.create('prewipe');
     return ctx.svc.wipeAll(m.admin, password);
   });
   adm('network:info', async () => {
-    const addrs = [];
-    for (const list of Object.values(os.networkInterfaces())) {
-      for (const a of list || []) if (a.family === 'IPv4' && !a.internal) addrs.push(a.address);
+    const urls = [];
+    if (ctx.publicUrl) urls.push(ctx.publicUrl());
+    else {
+      for (const list of Object.values(os.networkInterfaces())) {
+        for (const a of list || []) if (a.family === 'IPv4' && !a.internal) urls.push(`http://${a.address}:${ctx.port}`);
+      }
     }
     const out = [];
-    for (const ip of addrs) {
-      const url = `http://${ip}:${ctx.port}`;
+    for (const url of urls) {
+      const ip = url;
       out.push({ ip, url, qr: await QRCode.toDataURL(url, { margin: 1, width: 220, color: { dark: '#132840', light: '#ffffff' } }) });
     }
-    return { port: ctx.port, addresses: out, clients: ctx.clientCount() };
+    return { port: ctx.port, addresses: out, clients: ctx.clientCount(), cloud: !!ctx.publicUrl };
   }, true);
 
   adm('cycles:list', () => ctx.svc.listCycles(), true);
@@ -138,8 +141,8 @@ function createHandlers(ctx) {
     return { html: reportHtml(rep, { fontBase: '/report-assets/fonts/' }), landscape: rep.landscape };
   }, true);
 
-  adm('backup:list', () => ({ list: ctx.backups.list(), dir: ctx.backups.dir }), true);
-  adm('backup:create', (a, m) => { const r = ctx.backups.create('manual'); ctx.svc.audit(m.admin, 'backup.create', 'system', null, null, r, null); return r; });
+  adm('backup:list', async () => ({ list: await ctx.backups.list(), dir: ctx.backups.dir || '' }), true);
+  adm('backup:create', async (a, m) => { const r = await ctx.backups.create('manual'); ctx.svc.audit(m.admin, 'backup.create', 'system', null, null, r, null); return r; });
   adm('backup:restoreLocal', async ([name, password], m) => {
     if (!ctx.svc.verifyAdminPassword(m.admin.id, password)) throw new AppError('WRONG_PASSWORD');
     const raw = await ctx.backups.readLocal(name);

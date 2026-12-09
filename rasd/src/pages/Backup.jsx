@@ -29,7 +29,7 @@ export default function Backup() {
       </div>
       <div className="card overflow-hidden">
         <div className="flex items-center justify-between border-b border-navy-100 p-4 dark:border-navy-800">
-          <div><div className="font-bold">{t('b_local')}</div><div className="font-mono text-xs text-navy-400" dir="ltr">{data.dir}</div></div>
+          <div><div className="font-bold">{t('b_local')}</div>{data.dir && <div className="font-mono text-xs text-navy-400" dir="ltr">{data.dir}</div>}</div>
           {native() && dev && dev.isServer && <Button variant="outline" size="sm" icon={FolderOpen} onClick={() => native().openDataFolder()}>{t('b_folder')}</Button>}
         </div>
         {data.list.length ? (

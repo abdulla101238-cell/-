@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Settings as Cog, Image, Monitor, SlidersHorizontal, Cpu, ShieldCheck, Users, Save, Plus, KeyRound, FileText, Wifi, Smartphone, Link2, Unlink, Trash2, AlertTriangle, RotateCcw } from 'lucide-react';
+import { Settings as Cog, Image, Monitor, SlidersHorizontal, Cpu, ShieldCheck, Users, Save, Plus, KeyRound, FileText, Wifi, Smartphone, Link2, Unlink, Trash2, AlertTriangle, RotateCcw, MonitorDown } from 'lucide-react';
 import { useApp } from '../lib/app';
 import { api, pickFile, native } from '../lib/api';
 import { PageHeader, Button, Field, Input, Toggle, Modal, Badge, Spinner, OrgLogo } from '../components/ui';
@@ -148,6 +148,12 @@ function NetworkSection({ net, dev, nat, kiosk, setKiosk, setDev }) {
   const { t, toast } = useApp();
   const [url, setUrl] = useState('');
   const [busy, setBusy] = useState(false);
+  const [installEvt, setInstallEvt] = useState(() => window.__installPrompt || null);
+  useEffect(() => {
+    const f = (e) => { e.preventDefault(); window.__installPrompt = e; setInstallEvt(e); };
+    window.addEventListener('beforeinstallprompt', f);
+    return () => window.removeEventListener('beforeinstallprompt', f);
+  }, []);
   const isClient = dev && !dev.isServer;
   return (
     <Section icon={Wifi} title={t('s_network')}>
@@ -164,8 +170,14 @@ function NetworkSection({ net, dev, nat, kiosk, setKiosk, setDev }) {
               {(isClient ? [{ url: dev.serverUrl }] : net.addresses).map((a) => <span key={a.url} className="chip bg-navy-50 font-mono text-sm dark:bg-navy-950" dir="ltr">{a.url}</span>)}
               {!net.addresses.length && !isClient && <span className="text-xs text-bad-500">—</span>}
             </div>
-            <p className="text-xs text-navy-500">{t('s_netHint')}</p>
-            <div className="text-sm">{t('s_connected')}: <b className="tabular-nums">{net.clients}</b></div>
+            <p className="text-xs text-navy-500">{t(net.cloud ? 's_cloudHint' : 's_netHint')}</p>
+            {net.clients != null && <div className="text-sm">{t('s_connected')}: <b className="tabular-nums">{net.clients}</b></div>}
+            {net.cloud && <div className="flex items-start gap-2 rounded-xl bg-navy-50 p-3 text-xs text-navy-700 dark:bg-navy-950/60 dark:text-navy-100">
+              <MonitorDown className="mt-0.5 size-4 shrink-0 text-gold-500" />
+              <div className="flex-1"><b>{t('s_desktop')}: </b>{t('s_desktopHint')}
+                {installEvt && <div className="mt-2"><Button size="sm" icon={MonitorDown} onClick={async () => { installEvt.prompt(); await installEvt.userChoice.catch(() => {}); setInstallEvt(null); }}>{t('s_desktop')}</Button></div>}
+              </div>
+            </div>}
             <div className="flex items-start gap-2 rounded-xl bg-gold-50 p-3 text-xs text-navy-700 dark:bg-gold-400/10 dark:text-navy-100">
               <Smartphone className="mt-0.5 size-4 shrink-0 text-gold-500" /><div><b>{t('s_mobile')}: </b>{t('s_mobileHint')}</div>
             </div>

@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { api, setToken } from './api';
+import { api, setToken, onChange } from './api';
 import { translate } from './i18n';
 
 const Ctx = createContext(null);
@@ -33,16 +33,26 @@ export function AppProvider({ children }) {
   }, [refreshPublic]);
 
   // live updates from every connected device
+  // Live updates: this device refreshes right after its own changes; changes made on
+  // other devices are picked up by checking the data version every few seconds.
+  useEffect(() => onChange(() => setVersion((v) => v + 1)), []);
   useEffect(() => {
-    let es; let closed = false; let timer;
-    const connect = () => {
-      es = new EventSource('/api/events');
-      es.addEventListener('change', () => setVersion((v) => v + 1));
-      es.onopen = () => { setOnline(true); setVersion((v) => v + 1); };
-      es.onerror = () => { setOnline(false); es.close(); if (!closed) timer = setTimeout(connect, 3000); };
+    let last = null; let stop = false; let timer;
+    const tick = async () => {
+      if (!document.hidden) {
+        try {
+          const r = await fetch('/api/version', { cache: 'no-store' }).then((x) => x.json());
+          setOnline(true);
+          if (last !== null && r.v !== last) setVersion((v) => v + 1);
+          last = r.v;
+        } catch (_) { setOnline(false); }
+      }
+      if (!stop) timer = setTimeout(tick, 8000);
     };
-    connect();
-    return () => { closed = true; clearTimeout(timer); if (es) es.close(); };
+    tick();
+    const vis = () => { if (!document.hidden) { clearTimeout(timer); tick(); } };
+    document.addEventListener('visibilitychange', vis);
+    return () => { stop = true; clearTimeout(timer); document.removeEventListener('visibilitychange', vis); };
   }, []);
   useEffect(() => { if (version) refreshPublic(); }, [version, refreshPublic]);
 
