@@ -1,0 +1,302 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { LogIn, LogOut, Delete, ShieldCheck, Languages, Moon, Sun, CheckCircle2, XCircle, UserRound, Clock3, AlertTriangle, Power, Maximize } from 'lucide-react';
+import { useApp } from '../lib/app';
+import { api } from '../lib/api';
+import { translate } from '../lib/i18n';
+import { play } from '../lib/sound';
+import { fmtDateLong, fmtTime12, durLong } from '../lib/format';
+import { RasdLogo, OrgLogo } from '../components/ui';
+
+function Clock({ lang }) {
+  const [now, setNow] = useState(new Date());
+  useEffect(() => { const i = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(i); }, []);
+  const h = now.getHours(); const pad = (n) => String(n).padStart(2, '0');
+  const ap = h >= 12 ? (lang === 'en' ? 'PM' : 'م') : (lang === 'en' ? 'AM' : 'ص');
+  return (
+    <div className="text-center">
+      <div className="flex items-baseline justify-center gap-3 font-bold tabular-nums tracking-tight text-white" dir="ltr">
+        <span className="text-7xl xl:text-8xl">{pad(((h + 11) % 12) + 1)}:{pad(now.getMinutes())}</span>
+        <span className="text-3xl text-gold-300 xl:text-4xl">:{pad(now.getSeconds())}</span>
+        <span className="text-2xl text-gold-400">{ap}</span>
+      </div>
+      <div className="mt-2 text-lg font-medium text-navy-100 xl:text-xl">{fmtDateLong(now, lang)}</div>
+    </div>
+  );
+}
+
+export default function Kiosk() {
+  const app = useApp();
+  const { pub, t, refreshPublic, name } = app;
+  const nav = useNavigate();
+  const [lang, setLang] = useState(app.lang);
+  const [dark, setDark] = useState(app.theme === 'dark');
+  const [id, setId] = useState('');
+  const [info, setInfo] = useState(null); // lookup result
+  const [lookupErr, setLookupErr] = useState(null);
+  const [result, setResult] = useState(null); // {type:'in'|'out'|'error', ...}
+  const [busy, setBusy] = useState(false);
+  const [exitOpen, setExitOpen] = useState(false);
+  const idleRef = useRef();
+  const resultTimer = useRef();
+  const inputRef = useRef();
+  const tt = useCallback((k, v) => translate(lang, k, v), [lang]);
+  const sound = pub ? pub.sound !== false : true;
+
+  useEffect(() => { refreshPublic(); const i = setInterval(refreshPublic, 60000); return () => clearInterval(i); }, [refreshPublic]);
+  useEffect(() => { setLang(app.lang); }, [app.lang]);
+  useEffect(() => {
+    document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
+    document.documentElement.classList.toggle('dark', dark);
+  }, [lang, dark]);
+  useEffect(() => () => {
+    document.documentElement.dir = app.lang === 'en' ? 'ltr' : 'rtl';
+    document.documentElement.classList.toggle('dark', app.theme === 'dark');
+  }, [app.lang, app.theme]);
+
+  const minLen = pub ? pub.idMinLen : 4;
+  const maxLen = pub ? pub.idMaxLen : 12;
+
+  const reset = useCallback(() => {
+    setId(''); setInfo(null); setLookupErr(null); setResult(null);
+    clearTimeout(resultTimer.current);
+    inputRef.current && inputRef.current.focus();
+  }, []);
+
+  // idle reset
+  useEffect(() => {
+    clearTimeout(idleRef.current);
+    if (id && !result) idleRef.current = setTimeout(reset, 30000);
+    return () => clearTimeout(idleRef.current);
+  }, [id, result, reset]);
+
+  // live lookup
+  useEffect(() => {
+    setInfo(null); setLookupErr(null);
+    if (id.length < minLen) return undefined;
+    const h = setTimeout(async () => {
+      try { setInfo(await api('kiosk:lookup', id)); } catch (e) { if (e.code !== 'INVALID_ID' || id.length >= maxLen) setLookupErr(e); }
+    }, 300);
+    return () => clearTimeout(h);
+  }, [id, minLen, maxLen]);
+
+  const errorText = (e) => {
+    const k = `err_${e.code}`;
+    const data = { ...(e.data || {}) };
+    if (data.since) data.since = fmtTime12(data.since, lang);
+    const s = tt(k, data);
+    return s === k ? tt('err_UNEXPECTED_ERROR') : s;
+  };
+
+  const showResult = (r, ms) => {
+    setResult(r);
+    clearTimeout(resultTimer.current);
+    resultTimer.current = setTimeout(reset, ms);
+  };
+
+  const act = async (kind) => {
+    if (busy || result) return;
+    if (!id) { play('error', sound); showResult({ type: 'error', message: tt('err_ID_REQUIRED') }, 2500); return; }
+    setBusy(true);
+    try {
+      const r = await api(kind === 'in' ? 'kiosk:checkIn' : 'kiosk:checkOut', id);
+      play(kind === 'in' ? 'success' : 'checkout', sound);
+      showResult({ type: kind, ...r }, ((pub && pub.successResetSec) || 4) * 1000 + (r.pendingIncomplete ? 2000 : 0));
+    } catch (e) {
+      play(e.code === 'TOO_SOON' || e.code === 'ALREADY_CHECKED_IN' ? 'warn' : 'error', sound);
+      showResult({ type: 'error', code: e.code, name: e.data && e.data.name, message: errorText(e) }, 4500);
+    } finally { setBusy(false); }
+  };
+
+  const press = (d) => {
+    if (result) return;
+    play('tap', sound);
+    if (d === 'clear') setId('');
+    else if (d === 'back') setId((x) => x.slice(0, -1));
+    else setId((x) => (x.length < maxLen ? x + d : x));
+  };
+
+  // physical keyboard
+  useEffect(() => {
+    const h = (e) => {
+      if (exitOpen) return;
+      if (result) { if (e.key === 'Escape' || e.key === 'Enter') reset(); return; }
+      const ar = '٠١٢٣٤٥٦٧٨٩'.indexOf(e.key);
+      if (/^[0-9]$/.test(e.key) || ar >= 0) { e.preventDefault(); press(ar >= 0 ? String(ar) : e.key); }
+      else if (e.key === 'Backspace') { e.preventDefault(); press('back'); }
+      else if (e.key === 'Escape') press('clear');
+      else if (e.key === 'F1') { e.preventDefault(); act('in'); }
+      else if (e.key === 'F2') { e.preventDefault(); act('out'); }
+      else if (e.key === 'Enter' && info) { e.preventDefault(); act(info.isIn ? 'out' : 'in'); }
+    };
+    window.addEventListener('keydown', h);
+    return () => window.removeEventListener('keydown', h);
+  });
+
+  useEffect(() => app && window.rasd && window.rasd.onKioskExitRequest(() => setExitOpen(true)), [app]);
+
+  const suggested = info ? (info.isIn ? 'out' : 'in') : null;
+  const noCycle = pub && !pub.currentCycle;
+
+  return (
+    <div className={`relative flex h-full flex-col overflow-hidden ${dark ? 'bg-navy-950' : 'bg-gradient-to-br from-navy-800 via-navy-900 to-navy-950'}`}>
+      <div className="pattern-bg pointer-events-none absolute inset-0 opacity-60" />
+      <div className="pointer-events-none absolute -top-40 start-1/2 size-[700px] -translate-x-1/2 rounded-full bg-gold-400/10 blur-3xl rtl:translate-x-1/2" />
+
+      {/* header */}
+      <header className="relative z-10 flex items-center justify-between gap-4 px-8 pt-5">
+        <div className="flex items-center gap-4">
+          <OrgLogo src={pub && pub.ministryLogo} size={64} fallback={false} />
+          <div className="text-white">
+            <div className="text-sm font-medium text-gold-300">{name('ministryName')}</div>
+            <div className="text-2xl font-bold">{name('schoolName')}</div>
+            <div className="text-base text-navy-100">{name('committeeName')}</div>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <button onClick={() => setLang((l) => (l === 'en' ? 'ar' : 'en'))} className="flex h-9 items-center gap-1.5 rounded-xl bg-white/10 px-3 text-xs font-semibold text-white hover:bg-white/20"><Languages className="size-4" />{lang === 'en' ? 'العربية' : 'English'}</button>
+          <button onClick={() => setDark((d) => !d)} className="flex size-9 items-center justify-center rounded-xl bg-white/10 text-white hover:bg-white/20">{dark ? <Sun className="size-4" /> : <Moon className="size-4" />}</button>
+          <button onClick={() => nav('/login')} className="flex h-9 items-center gap-1.5 rounded-xl bg-white/10 px-3 text-xs font-semibold text-white hover:bg-white/20"><ShieldCheck className="size-4" />{tt('kiosk_admin')}</button>
+          <OrgLogo src={pub && pub.schoolLogo} size={64} />
+        </div>
+      </header>
+
+      <main className="relative z-10 flex flex-1 items-center justify-center gap-10 px-8 py-4 xl:gap-16">
+        {/* left: clock & welcome */}
+        <section className="hidden max-w-md flex-1 flex-col items-center gap-8 lg:flex">
+          <Clock lang={lang} />
+          <div className="gold-line w-64" />
+          <div className="text-center">
+            <div className="text-3xl font-bold text-white">{lang === 'en' ? (pub && pub.welcomeMessageEn) || tt('kiosk_welcome') : (pub && pub.welcomeMessage) || tt('kiosk_welcome')}</div>
+            <div className="mt-2 text-lg text-navy-100">{tt('kiosk_enterId')}</div>
+          </div>
+          {pub && pub.currentCycle && (
+            <div className="flex items-center gap-2 rounded-full border border-gold-400/30 bg-white/5 px-4 py-2 text-sm text-gold-200">
+              <Clock3 className="size-4" /> {pub.currentCycle.name} • {pub.currentCycle.start_time} – {pub.currentCycle.end_time}
+            </div>
+          )}
+        </section>
+
+        {/* right: entry card */}
+        <section className="w-full max-w-[460px]">
+          <div className="rounded-[28px] border border-white/10 bg-white p-6 shadow-2xl shadow-black/40 dark:bg-navy-900">
+            <div className="mb-3 text-center lg:hidden"><Clock lang={lang} /></div>
+            {noCycle && <div className="mb-3 flex items-center gap-2 rounded-xl bg-bad-500/10 p-3 text-sm font-medium text-bad-500"><AlertTriangle className="size-4" />{tt('kiosk_noCycle')}</div>}
+            <div className="relative">
+              <input ref={inputRef} readOnly value={id} placeholder={tt('kiosk_idPh')} dir="ltr"
+                className={`h-20 w-full rounded-2xl border-2 bg-navy-50/60 text-center text-4xl font-bold tracking-[.25em] text-navy-900 outline-none transition placeholder:text-xl placeholder:font-medium placeholder:tracking-normal placeholder:text-navy-300 dark:bg-navy-950 dark:text-white ${lookupErr ? 'border-bad-500' : info ? 'border-ok-500' : 'border-navy-100 focus:border-gold-400 dark:border-navy-700'}`} />
+            </div>
+            <div className="mt-3 flex h-16 items-center justify-center rounded-2xl bg-navy-50/60 px-4 dark:bg-navy-950/60">
+              {info ? (
+                <div className="flex w-full items-center gap-3 animate-fade">
+                  <div className="flex size-10 items-center justify-center rounded-full bg-navy-800 text-gold-400"><UserRound className="size-5" /></div>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-lg font-bold">{info.name}</div>
+                    <div className={`text-xs font-semibold ${info.isIn ? 'text-ok-500' : 'text-navy-400'}`}>
+                      {info.isIn ? `${tt('kiosk_currentlyIn')} ${fmtTime12(info.since, lang)}` : tt('kiosk_notIn')}
+                    </div>
+                  </div>
+                </div>
+              ) : lookupErr ? (
+                <div className="flex items-center gap-2 text-sm font-semibold text-bad-500 animate-shake"><AlertTriangle className="size-4" />{errorText(lookupErr)}</div>
+              ) : (
+                <div className="text-sm text-navy-300">{tt('kiosk_enterId')}</div>
+              )}
+            </div>
+
+            <div className="mt-4 grid grid-cols-3 gap-2.5" dir="ltr">
+              {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'clear', '0', 'back'].map((k) => (
+                <button key={k} onClick={() => press(k)}
+                  className={`h-16 rounded-2xl text-2xl font-bold transition active:scale-95 ${k === 'clear' ? 'bg-gold-100 text-gold-700 text-base hover:bg-gold-200 dark:bg-gold-400/15 dark:text-gold-300' : k === 'back' ? 'bg-navy-100 text-navy-700 hover:bg-navy-200 dark:bg-navy-800 dark:text-navy-100' : 'bg-navy-50 text-navy-900 hover:bg-navy-100 dark:bg-navy-800/70 dark:text-white dark:hover:bg-navy-700'}`}>
+                  {k === 'clear' ? tt('kiosk_clear') : k === 'back' ? <Delete className="mx-auto size-6 rtl:rotate-180" /> : k}
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              <button onClick={() => act('in')} disabled={busy}
+                className={`flex h-20 items-center justify-center gap-2 rounded-2xl bg-ok-500 text-xl font-bold text-white shadow-lg shadow-ok-500/30 transition hover:bg-ok-600 active:scale-[.98] disabled:opacity-60 ${suggested === 'in' ? 'ring-4 ring-ok-500/40 ring-offset-2 dark:ring-offset-navy-900' : ''}`}>
+                <LogIn className="size-6 rtl:rotate-180" />{tt('kiosk_checkIn')}
+              </button>
+              <button onClick={() => act('out')} disabled={busy}
+                className={`flex h-20 items-center justify-center gap-2 rounded-2xl bg-bad-500 text-xl font-bold text-white shadow-lg shadow-bad-500/30 transition hover:bg-bad-600 active:scale-[.98] disabled:opacity-60 ${suggested === 'out' ? 'ring-4 ring-bad-500/40 ring-offset-2 dark:ring-offset-navy-900' : ''}`}>
+                <LogOut className="size-6 rtl:rotate-180" />{tt('kiosk_checkOut')}
+              </button>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className="relative z-10 flex items-center justify-center gap-3 pb-4 text-sm text-navy-200">
+        <RasdLogo size={26} />
+        <span className="font-bold text-white">{lang === 'en' ? 'RASD' : 'رَصْد'}</span>
+        <span className="text-gold-400">|</span>
+        <span>{tt('kiosk_footer')}</span>
+      </footer>
+
+      {result && <ResultOverlay r={result} lang={lang} tt={tt} onClose={reset} showDuration={!pub || pub.showDuration !== false} />}
+      {exitOpen && <ExitKiosk tt={tt} onClose={() => setExitOpen(false)} />}
+    </div>
+  );
+}
+
+
+function ResultOverlay({ r, lang, tt, onClose, showDuration }) {
+  const ok = r.type !== 'error';
+  const isIn = r.type === 'in';
+  return (
+    <div onClick={onClose} className="absolute inset-0 z-40 flex items-center justify-center bg-navy-950/70 p-6 backdrop-blur-md animate-fade">
+      <div className={`w-full max-w-xl rounded-[32px] bg-white p-10 text-center shadow-2xl dark:bg-navy-900 ${ok ? 'animate-pop' : 'animate-shake'}`}>
+        <div className={`mx-auto flex size-28 items-center justify-center rounded-full ${ok ? (isIn ? 'bg-ok-500/10 text-ok-500' : 'bg-gold-400/20 text-gold-600') : 'bg-bad-500/10 text-bad-500'}`}>
+          {ok ? <CheckCircle2 className="size-16" /> : <XCircle className="size-16" />}
+        </div>
+        {r.name && <div className="mt-5 text-3xl font-bold">{ok && isIn ? `${tt('kiosk_hello')} ${r.name}` : r.name}</div>}
+        <div className={`mt-3 text-2xl font-bold ${ok ? (isIn ? 'text-ok-500' : 'text-gold-600') : 'text-bad-500'}`}>
+          {ok ? tt(isIn ? 'kiosk_inOk' : 'kiosk_outOk') : r.message}
+        </div>
+        {ok && (
+          <>
+            <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-navy-50 px-5 py-2 text-xl font-bold tabular-nums dark:bg-navy-800">
+              <Clock3 className="size-5 text-gold-500" />{fmtTime12(r.time, lang)}
+            </div>
+            {isIn && r.lateMinutes > 0 && <div className="mt-3 text-sm font-semibold text-bad-500">{tt('kiosk_lateBy')}: {durLong(r.lateMinutes, lang)}</div>}
+            {!isIn && showDuration && (
+              <div className="mt-5 grid grid-cols-2 gap-3">
+                <div className="rounded-2xl bg-navy-50 p-4 dark:bg-navy-800"><div className="text-xs text-navy-400">{tt('kiosk_session')}</div><div className="mt-1 text-xl font-bold">{durLong(r.sessionMinutes, lang)}</div></div>
+                <div className="rounded-2xl bg-gold-50 p-4 dark:bg-gold-400/10"><div className="text-xs text-gold-700 dark:text-gold-300">{tt('kiosk_dayTotal')}</div><div className="mt-1 text-xl font-bold">{durLong(r.dayMinutes, lang)}</div></div>
+              </div>
+            )}
+            <div className="mt-5 text-lg text-navy-500 dark:text-navy-300">{tt(isIn ? 'kiosk_inMsg' : 'kiosk_outMsg')}</div>
+            {r.pendingIncomplete > 0 && <div className="mt-3 rounded-xl bg-gold-50 p-3 text-sm font-semibold text-gold-700 dark:bg-gold-400/10 dark:text-gold-300">{tt('kiosk_pending')}</div>}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ExitKiosk({ tt, onClose }) {
+  const [u, setU] = useState(''); const [p, setP] = useState(''); const [err, setErr] = useState('');
+  const go = async (kind) => {
+    setErr('');
+    try {
+      await api(kind === 'quit' ? 'app:quit' : 'kiosk:exit', { username: u, password: p });
+      onClose();
+    } catch (e) { setErr(tt(`err_${e.code}`)); }
+  };
+  return (
+    <div className="absolute inset-0 z-50 flex items-center justify-center bg-navy-950/70 p-6 backdrop-blur-md animate-fade">
+      <div className="w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl dark:bg-navy-900 animate-pop" onKeyDown={(e) => e.stopPropagation()}>
+        <div className="mb-4 flex items-center gap-2 text-lg font-bold"><Maximize className="size-5 text-gold-500" />{tt('kiosk_exitTitle')}</div>
+        <input className="input mb-2" placeholder={tt('username')} value={u} onChange={(e) => setU(e.target.value)} autoFocus />
+        <input className="input mb-2" type="password" placeholder={tt('password')} value={p} onChange={(e) => setP(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && go('exit')} />
+        {err && <div className="mb-2 text-sm text-bad-500">{err}</div>}
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button className="h-10 flex-1 rounded-xl bg-navy-800 px-4 text-sm font-semibold text-white" onClick={() => go('exit')}>{tt('kiosk_exitBtn')}</button>
+          <button className="flex h-10 items-center gap-1 rounded-xl bg-bad-500 px-3 text-sm font-semibold text-white" onClick={() => go('quit')}><Power className="size-4" />{tt('kiosk_quit')}</button>
+          <button className="h-10 rounded-xl px-3 text-sm" onClick={onClose}>{tt('cancel')}</button>
+        </div>
+      </div>
+    </div>
+  );
+}

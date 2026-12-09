@@ -1,0 +1,93 @@
+import { useEffect, useState } from 'react';
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { LayoutDashboard, Users, ClipboardList, UserCheck, CalendarRange, BarChart3, History, DatabaseBackup, Settings, LogOut, Monitor, Moon, Sun, Languages, Bell, Maximize2 } from 'lucide-react';
+import { useApp } from '../lib/app';
+import { api } from '../lib/api';
+import { RasdLogo } from './ui';
+
+const items = [
+  { to: '/admin', icon: LayoutDashboard, key: 'nav_dashboard', end: true },
+  { to: '/admin/teachers', icon: Users, key: 'nav_teachers' },
+  { to: '/admin/attendance', icon: ClipboardList, key: 'nav_attendance' },
+  { to: '/admin/present', icon: UserCheck, key: 'nav_present' },
+  { to: '/admin/cycles', icon: CalendarRange, key: 'nav_cycles' },
+  { to: '/admin/reports', icon: BarChart3, key: 'nav_reports' },
+  { to: '/admin/alerts', icon: Bell, key: 'nav_alerts' },
+  { to: '/admin/audit', icon: History, key: 'nav_audit' },
+  { to: '/admin/backup', icon: DatabaseBackup, key: 'nav_backup' },
+  { to: '/admin/settings', icon: Settings, key: 'nav_settings' },
+];
+
+export default function AdminLayout() {
+  const { t, admin, setAdmin, lang, setLang, theme, setTheme, pub, refreshPublic } = useApp();
+  const nav = useNavigate();
+  const [alerts, setAlerts] = useState(0);
+
+  useEffect(() => {
+    refreshPublic();
+    const check = async () => {
+      const s = await api('auth:session');
+      if (!s) setAdmin(null);
+      else {
+        try { setAlerts((await api('kioskEvents:list', { unresolvedOnly: true })).length); } catch (_) { /* ignore */ }
+      }
+    };
+    check();
+    const i = setInterval(check, 30000);
+    return () => clearInterval(i);
+  }, [setAdmin, refreshPublic]);
+
+  const logout = async () => { await api('auth:logout'); setAdmin(null); nav('/'); };
+  const openKiosk = async (full) => { if (full) { try { await api('kiosk:set', true); } catch (_) { /* ignore */ } } nav('/'); };
+
+  return (
+    <div className="flex h-full">
+      <aside className="flex w-64 shrink-0 flex-col bg-navy-900 text-navy-100 dark:bg-[#08111d]">
+        <div className="flex items-center gap-3 px-5 pb-4 pt-6">
+          <RasdLogo size={44} />
+          <div>
+            <div className="text-xl font-bold leading-tight text-white">{lang === 'en' ? 'RASD' : 'رَصْد'}</div>
+            <div className="text-[11px] text-gold-300">{t('adminPanel')}</div>
+          </div>
+        </div>
+        <div className="gold-line mx-5 opacity-50" />
+        <div className="mx-4 mt-4 rounded-xl bg-white/5 px-3 py-2.5 text-xs">
+          <div className="text-navy-300">{t('currentCycle')}</div>
+          <div className="truncate font-semibold text-gold-200">{pub && pub.currentCycle ? pub.currentCycle.name : t('noCycle')}</div>
+        </div>
+        <nav className="mt-3 flex-1 space-y-0.5 overflow-y-auto px-3">
+          {items.map((it) => (
+            <NavLink key={it.to} to={it.to} end={it.end}
+              className={({ isActive }) => `group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${isActive ? 'bg-gradient-to-l from-gold-400 to-gold-300 text-navy-950 shadow-lg shadow-gold-500/20 ltr:bg-gradient-to-r' : 'text-navy-200 hover:bg-white/5 hover:text-white'}`}>
+              <it.icon className="size-[18px]" />
+              <span className="flex-1">{t(it.key)}</span>
+              {it.key === 'nav_alerts' && alerts > 0 && <span className="rounded-full bg-bad-500 px-1.5 text-[10px] font-bold text-white">{alerts}</span>}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="space-y-1 border-t border-white/5 p-3">
+          <button onClick={() => openKiosk(false)} className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm text-navy-200 hover:bg-white/5 hover:text-white"><Monitor className="size-4" />{t('openKiosk')}</button>
+          <button onClick={() => openKiosk(true)} className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm text-navy-200 hover:bg-white/5 hover:text-white"><Maximize2 className="size-4" />{t('kioskMode')}</button>
+        </div>
+      </aside>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex h-16 shrink-0 items-center justify-between border-b border-navy-100 bg-white/70 px-6 backdrop-blur dark:border-navy-800 dark:bg-navy-900/60">
+          <div className="text-sm text-navy-400">{lang === 'en' ? pub && pub.schoolNameEn : pub && pub.schoolName} — <span className="text-navy-600 dark:text-navy-200">{lang === 'en' ? pub && pub.committeeNameEn : pub && pub.committeeName}</span></div>
+          <div className="flex items-center gap-2">
+            <button onClick={() => setLang(lang === 'en' ? 'ar' : 'en')} className="flex h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-navy-600 hover:bg-navy-50 dark:text-navy-200 dark:hover:bg-navy-800"><Languages className="size-4" />{t('toggleLang')}</button>
+            <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} className="flex size-9 items-center justify-center rounded-xl text-navy-600 hover:bg-navy-50 dark:text-navy-200 dark:hover:bg-navy-800">{theme === 'dark' ? <Sun className="size-4" /> : <Moon className="size-4" />}</button>
+            <div className="mx-2 h-6 w-px bg-navy-100 dark:bg-navy-800" />
+            <div className="flex items-center gap-2">
+              <div className="flex size-9 items-center justify-center rounded-full bg-navy-800 text-sm font-bold text-gold-400">{admin && admin.full_name ? admin.full_name.trim()[0] : 'A'}</div>
+              <div className="text-sm font-semibold">{admin && admin.full_name}</div>
+            </div>
+            <button onClick={logout} title={t('logout')} className="ms-1 flex size-9 items-center justify-center rounded-xl text-bad-500 hover:bg-bad-500/10"><LogOut className="size-4 rtl:rotate-180" /></button>
+          </div>
+        </header>
+        <main className="flex-1 overflow-y-auto p-6">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}
