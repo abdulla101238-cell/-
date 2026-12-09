@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDownUp, ArrowDown, ArrowUp, Columns3, FileSpreadsheet, FileText, Printer, Search, Check } from 'lucide-react';
 import { useApp } from '../lib/app';
 import { Button, Empty } from './ui';
+import { printHtml } from '../lib/api';
 
 /**
  * columns: [{ key, label, render?(row), value?(row) -> sortable/exportable primitive, align?, defaultHidden?, type?: 'number'|'text-id' }]
@@ -82,8 +83,13 @@ export default function DataTable({
   const doExport = async (kind) => {
     setBusy(kind);
     try {
-      const res = await call(`export:${kind}`, buildReport());
-      if (res && kind !== 'print') toast(t('done'));
+      if (kind === 'print') {
+        const r = await call('export:printHtml', buildReport());
+        if (r && r.html) printHtml(r.html);
+      } else {
+        const res = await call(`export:${kind}`, buildReport());
+        if (res) toast(t('done'));
+      }
     } catch (_) { /* toast shown */ } finally { setBusy(''); }
   };
 

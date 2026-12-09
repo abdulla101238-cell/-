@@ -93,22 +93,50 @@ test('check-in / check-out flow with multiple sessions and hour calculation', as
   assert.equal(subj.rows.length, 2);
 });
 
+test('overtime after 7.5 hours, sessions and wipe', async () => {
+  setTime(8, 6, 30);
+  const { app, admin } = await setup();
+  app.createTeacher({ personal_no: '850101999', name: 'سلمى' }, admin);
+  app.checkIn('850101999');
+  setTime(8, 14, 30); // 8h worked -> 30 min overtime
+  const dash = app.dashboard({});
+  assert.equal(dash.kpi.overtimeToday, 1);
+  assert.equal(dash.overtimeToday[0].over, 30);
+  app.checkOut('850101999');
+  const day = app.dailySummary({ from: '2026-12-08', to: '2026-12-08' }).rows.find((r) => r.name === 'سلمى');
+  assert.equal(day.worked, 480);
+  assert.equal(day.overtime, 30);
+  assert.equal(app.teacherTotals({}).totals[0].overtime, 30);
+  assert.throws(() => app.createTeacher({ personal_no: '12345678', name: 'قصير' }, admin), /INVALID_ID/);
+
+  const token = app.createSession(admin.id);
+  assert.equal(app.sessionAdmin(token).id, admin.id);
+  app.endSession(token);
+  assert.throws(() => app.sessionAdmin(token), /AUTH_REQUIRED/);
+
+  assert.throws(() => app.wipeAll(admin, 'bad'), /WRONG_PASSWORD/);
+  app.wipeAll(admin, 'secret123');
+  assert.equal(app.listTeachers().length, 0);
+  assert.equal(app.listCycles().length, 0);
+  assert.ok(app.login('admin', 'secret123'));
+});
+
 test('import preview detects duplicates and invalid ids', async () => {
   const { app, admin } = await setup();
-  app.createTeacher({ personal_no: '11111', name: 'موجود' }, admin);
+  app.createTeacher({ personal_no: '111111111', name: 'موجود' }, admin);
   const rows = [
-    { personal_no: '11111', name: 'موجود محدث', school: 'مدرسة أ' },
-    { personal_no: '22222', name: 'جديد' },
-    { personal_no: '22222', name: 'مكرر' },
+    { personal_no: '111111111', name: 'موجود محدث', school: 'مدرسة أ' },
+    { personal_no: '222222222', name: 'جديد' },
+    { personal_no: '222222222', name: 'مكرر' },
     { personal_no: 'abc', name: 'خطأ' },
-    { personal_no: '33333', name: '' },
+    { personal_no: '333333333', name: '' },
   ];
   const p = app.previewImport(rows);
   assert.deepEqual(p.summary, { total: 5, new: 1, exists: 1, duplicate_in_file: 1, invalid: 2 });
   const r = app.commitImport(rows, { mode: 'update' }, admin);
   assert.deepEqual(r, { added: 1, updated: 1, skipped: 3 });
-  assert.equal(app.findTeacherByNo('11111').school, 'مدرسة أ');
-  assert.throws(() => app.createTeacher({ personal_no: '22222', name: 'x' }, admin), /DUPLICATE_ID/);
+  assert.equal(app.findTeacherByNo('111111111').school, 'مدرسة أ');
+  assert.throws(() => app.createTeacher({ personal_no: '222222222', name: 'x' }, admin), /DUPLICATE_ID/);
 });
 
 test('encrypted persistence survives reopen', async () => {
@@ -116,13 +144,13 @@ test('encrypted persistence survives reopen', async () => {
   const file = path.join(dir, 'rasd.db');
   const key = crypto.randomBytes(32);
   const { app, admin, store } = await setup(file, key);
-  app.createTeacher({ personal_no: '44444', name: 'محفوظة' }, admin);
+  app.createTeacher({ personal_no: '444444444', name: 'محفوظة' }, admin);
   store.close();
   const raw = fs.readFileSync(file);
-  assert.ok(!raw.includes(Buffer.from('44444')));
+  assert.ok(!raw.includes(Buffer.from('444444444')));
   const s2 = await Store.open({ file, key });
   const app2 = new Rasd(s2, { clock: () => clockNow });
-  assert.equal(app2.findTeacherByNo('44444').name, 'محفوظة');
+  assert.equal(app2.findTeacherByNo('444444444').name, 'محفوظة');
   assert.ok(app2.login('admin', 'secret123'));
   assert.throws(() => app2.login('admin', 'nope'), /INVALID_LOGIN/);
   await assert.rejects(Store.open({ file, key: crypto.randomBytes(32) }));

@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كنترول الحد</title>
+<style>
+body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#0e1e31;font-family:Tahoma,Arial,sans-serif;color:#fff}
+.card{background:#fff;color:#132840;border-radius:24px;padding:36px;max-width:460px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+h1{font-size:20px;margin:0 0 8px}p{color:#4f6d9c;line-height:1.8;font-size:14px}
+code{background:#eef2f8;padding:3px 8px;border-radius:6px;direction:ltr;display:inline-block}
+button{border:0;border-radius:12px;padding:12px 20px;font-size:14px;font-weight:bold;cursor:pointer;margin:6px}
+.p{background:#132840;color:#fff}.g{background:#eef2f8;color:#132840}
+</style></head><body>
+<div class="card">
+  <h1>تعذر الاتصال بالجهاز الرئيسي</h1>
+  <p>Could not reach the main Al Hidd Control computer</p>
+  <p>تأكد من تشغيل برنامج كنترول الحد على الجهاز الرئيسي، وأن الجهازين على نفس الشبكة.<br><code id="u"></code></p>
+  <button class="p" onclick="window.rasdNative.retry()">إعادة المحاولة / Retry</button>
+  <button class="g" onclick="if(confirm('سيعمل هذا الجهاز كجهاز رئيسي مستقل ببيانات خاصة به. متابعة؟'))window.rasdNative.disconnect()">العمل كجهاز رئيسي مستقل</button>
+</div>
+<script>document.getElementById('u').textContent=new URLSearchParams(location.search).get('url')||'';setTimeout(()=>window.rasdNative.retry(),15000)</script>
+</body></html>

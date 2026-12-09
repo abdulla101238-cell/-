@@ -4,7 +4,7 @@ import { useApp } from '../lib/app';
 
 export function RasdLogo({ size = 48, className = '' }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" className={className} aria-label="RASD">
+    <svg width={size} height={size} viewBox="0 0 64 64" className={className} aria-label="Al Hidd Control">
       <defs>
         <linearGradient id="rg" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#1d3a5c" /><stop offset="1" stopColor="#0e1e31" />

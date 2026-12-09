@@ -2,9 +2,11 @@
 const T = require('./time');
 const { hashPassword, verifyPassword } = require('./crypto');
 
+const ID_LENGTH = 9;
+
 const DEFAULT_SETTINGS = {
-  systemName: 'رَصْد',
-  systemNameEn: 'RASD',
+  systemName: 'كنترول الحد',
+  systemNameEn: 'Al Hidd Control',
   schoolName: 'مدرسة الحد الثانوية للبنات',
   schoolNameEn: 'Al Hidd Secondary Girls School',
   committeeName: 'لجنة التصحيح المركزي',
@@ -17,15 +19,16 @@ const DEFAULT_SETTINGS = {
   welcomeMessageEn: 'Welcome',
   language: 'ar',
   theme: 'light',
-  kioskOnStart: false,
-  autoStart: false,
   autoBackupHours: 12,
   backupKeep: 30,
-  idMinLen: 4,
-  idMaxLen: 12,
   sound: true,
   successResetSec: 4,
-  adminIdleMin: 15,
+  adminIdleMin: 0,
+  principalName: 'هيفاء محمد بوحمود القحطاني',
+  principalTitle: 'مديرة المدرسة',
+  principalNameEn: 'Haifa Mohammed Buhmood Al-Qahtani',
+  principalTitleEn: 'School Principal',
+  reportHeader: null,
   minActionGapSec: 60,
   showDuration: true,
 };
@@ -78,8 +81,8 @@ class Rasd {
     const s = this.getSettings();
     const keys = ['systemName', 'systemNameEn', 'schoolName', 'schoolNameEn', 'committeeName', 'committeeNameEn',
       'ministryName', 'ministryNameEn', 'ministryLogo', 'schoolLogo', 'welcomeMessage', 'welcomeMessageEn',
-      'language', 'theme', 'sound', 'successResetSec', 'idMinLen', 'idMaxLen', 'showDuration', 'kioskOnStart'];
-    const out = {};
+      'language', 'theme', 'sound', 'successResetSec', 'showDuration'];
+    const out = { idLength: ID_LENGTH };
     keys.forEach((k) => { out[k] = s[k]; });
     out.hasAdmins = this.hasAdmins();
     const c = this.currentCycle();
@@ -176,6 +179,46 @@ class Rasd {
     return this.updateAdmin(actor.id, { password: newPassword }, actor);
   }
 
+  /* ───────────────────────────── sessions ───────────────────────────── */
+  createSession(adminId) {
+    const token = require('crypto').randomBytes(24).toString('hex');
+    const ts = this.now();
+    this.s.run('INSERT INTO sessions(token, admin_id, created_at, last_at) VALUES(?,?,?,?)', [token, adminId, ts, ts]);
+    return token;
+  }
+
+  /** Returns the admin for a session token, or throws AUTH_REQUIRED / SESSION_EXPIRED. */
+  sessionAdmin(token) {
+    if (!token) throw new AppError('AUTH_REQUIRED');
+    const row = this.s.get(`SELECT s.token, s.last_at, a.id, a.username, a.full_name FROM sessions s
+      JOIN admins a ON a.id = s.admin_id WHERE s.token = ? AND a.active = 1`, [String(token)]);
+    if (!row) throw new AppError('AUTH_REQUIRED');
+    const idle = Number(this.getSettings().adminIdleMin) || 0;
+    const now = this.clock();
+    const last = T.parseDateTime(row.last_at);
+    if (idle > 0 && now - last > idle * 60000) {
+      this.s.run('DELETE FROM sessions WHERE token = ?', [row.token]);
+      throw new AppError('SESSION_EXPIRED');
+    }
+    if (now - last > 60000) this.s.run('UPDATE sessions SET last_at = ? WHERE token = ?', [this.now(), row.token]);
+    return { id: row.id, username: row.username, full_name: row.full_name };
+  }
+
+  endSession(token) {
+    if (token) this.s.run('DELETE FROM sessions WHERE token = ?', [String(token)]);
+  }
+
+  /** Deletes every entered record (teachers, attendance, cycles, logs). Admin accounts and settings are kept. */
+  wipeAll(actor, password) {
+    if (!this.verifyAdminPassword(actor.id, password)) throw new AppError('WRONG_PASSWORD');
+    this.s.transaction(() => {
+      for (const tbl of ['attendance', 'cycle_teachers', 'kiosk_events', 'teachers', 'cycles', 'audit_log']) this.s.run(`DELETE FROM ${tbl}`);
+      this.s.run("DELETE FROM sqlite_sequence WHERE name IN ('attendance','kiosk_events','teachers','cycles','audit_log')");
+      this.audit(actor, 'system.wipe', 'system', null, null, null, null);
+    });
+    return true;
+  }
+
   /* ───────────────────────────── audit ───────────────────────────── */
   audit(actor, action, entity, entityId, before, after, reason) {
     this.s.run(
@@ -251,6 +294,8 @@ class Rasd {
       subjects: JSON.stringify(arr(d.subjects).map(clean).filter(Boolean)),
       groups_list: JSON.stringify(arr(d.groups_list).map(clean).filter(Boolean)),
       notes: clean(d.notes),
+      daily_minutes: Math.max(1, Math.round(Number(d.daily_minutes ?? 420) || 420)),
+      overtime_after: Math.max(1, Math.round(Number(d.overtime_after ?? 450) || 450)),
     };
   }
 
@@ -259,10 +304,10 @@ class Rasd {
     return this.s.transaction(() => {
       const { lastId } = this.s.run(
         `INSERT INTO cycles(name, academic_year, semester, start_date, end_date, work_days, holidays, start_time, end_time,
-          late_grace, early_grace, subjects, groups_list, notes, status, is_current, created_at)
-         VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'active', 0, ?)`,
+          late_grace, early_grace, subjects, groups_list, notes, daily_minutes, overtime_after, status, is_current, created_at)
+         VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'active', 0, ?)`,
         [v.name, v.academic_year, v.semester, v.start_date, v.end_date, v.work_days, v.holidays, v.start_time,
-          v.end_time, v.late_grace, v.early_grace, v.subjects, v.groups_list, v.notes, this.now()],
+          v.end_time, v.late_grace, v.early_grace, v.subjects, v.groups_list, v.notes, v.daily_minutes, v.overtime_after, this.now()],
       );
       if (data.make_current || !this.currentCycle()) this.setCurrentCycle(lastId, null);
       if (data.include_all_teachers) {
@@ -281,9 +326,9 @@ class Rasd {
     this.s.transaction(() => {
       this.s.run(
         `UPDATE cycles SET name=?, academic_year=?, semester=?, start_date=?, end_date=?, work_days=?, holidays=?,
-          start_time=?, end_time=?, late_grace=?, early_grace=?, subjects=?, groups_list=?, notes=? WHERE id=?`,
+          start_time=?, end_time=?, late_grace=?, early_grace=?, subjects=?, groups_list=?, notes=?, daily_minutes=?, overtime_after=? WHERE id=?`,
         [v.name, v.academic_year, v.semester, v.start_date, v.end_date, v.work_days, v.holidays, v.start_time,
-          v.end_time, v.late_grace, v.early_grace, v.subjects, v.groups_list, v.notes, id],
+          v.end_time, v.late_grace, v.early_grace, v.subjects, v.groups_list, v.notes, v.daily_minutes, v.overtime_after, id],
       );
       this.audit(actor, 'cycle.update', 'cycle', id, before, this.getCycle(id), data.reason);
     });
@@ -352,11 +397,8 @@ class Rasd {
   /* ───────────────────────────── teachers ───────────────────────────── */
   validatePersonalNo(raw) {
     const no = normalizeDigits(raw);
-    const st = this.getSettings();
     if (!no) throw new AppError('ID_REQUIRED');
-    if (!/^\d+$/.test(no) || no.length < st.idMinLen || no.length > st.idMaxLen) {
-      throw new AppError('INVALID_ID', { min: st.idMinLen, max: st.idMaxLen });
-    }
+    if (!/^\d+$/.test(no) || no.length !== ID_LENGTH) throw new AppError('INVALID_ID', { len: ID_LENGTH });
     return no;
   }
 
@@ -477,7 +519,7 @@ class Rasd {
       if (!row.personal_no && !row.name) status = 'empty';
       else if (!row.name) status = 'missing_name';
       else if (!row.personal_no) status = 'missing_id';
-      else if (!/^\d+$/.test(row.personal_no) || row.personal_no.length < st.idMinLen || row.personal_no.length > st.idMaxLen) status = 'invalid_id';
+      else if (!/^\d+$/.test(row.personal_no) || row.personal_no.length !== ID_LENGTH) status = 'invalid_id';
       else if (seen.has(row.personal_no)) status = 'duplicate_in_file';
       else {
         existing = this.findTeacherByNo(row.personal_no);
@@ -826,7 +868,7 @@ class Rasd {
         };
         if (!list.length) {
           if (!includeAbsent || !participants.has(t.id) || !t.active) continue;
-          rows.push({ ...base, status: 'absent', sessions: 0, worked: 0, first_in: null, last_out: null, late: 0, early: 0, open: 0, incomplete: 0 });
+          rows.push({ ...base, status: 'absent', sessions: 0, worked: 0, first_in: null, last_out: null, late: 0, early: 0, overtime: 0, open: 0, incomplete: 0 });
           continue;
         }
         const closed = list.filter((r) => r.status === 'closed');
@@ -849,7 +891,8 @@ class Rasd {
         let status = 'present';
         if (open) status = 'in';
         else if (incomplete) status = 'incomplete';
-        rows.push({ ...base, status, sessions: list.length, worked, first_in: firstIn, last_out: lastOut, late, early, open, incomplete,
+        const overtime = worked > cycle.overtime_after ? worked - cycle.overtime_after : 0;
+        rows.push({ ...base, status, sessions: list.length, worked, first_in: firstIn, last_out: lastOut, late, early, overtime, open, incomplete,
           records: list.map((r) => ({ id: r.id, check_in: r.check_in, check_out: r.check_out, status: r.status, source: r.source })) });
       }
     }
@@ -863,7 +906,7 @@ class Rasd {
       map.set(t.id, {
         teacher_id: t.id, personal_no: t.personal_no, name: t.name, school: t.school, subject: t.subject,
         group_name: t.group_name, active: t.active, present_days: 0, absent_days: 0, worked: 0, sessions: 0,
-        late_days: 0, late: 0, early_days: 0, early: 0, incomplete: 0, avg: 0, in_now: 0,
+        late_days: 0, late: 0, early_days: 0, early: 0, overtime_days: 0, overtime: 0, incomplete: 0, avg: 0, in_now: 0,
       });
     }
     for (const r of ds.rows) {
@@ -874,6 +917,7 @@ class Rasd {
       m.worked += r.worked; m.sessions += r.sessions;
       if (r.late) { m.late_days++; m.late += r.late; }
       if (r.early) { m.early_days++; m.early += r.early; }
+      if (r.overtime) { m.overtime_days++; m.overtime += r.overtime; }
       m.incomplete += r.incomplete;
       m.in_now += r.open;
     }
@@ -893,10 +937,10 @@ class Rasd {
     const map = new Map();
     for (const t of totals) {
       const k = t[field] || '—';
-      if (!map.has(k)) map.set(k, { key: k, teachers: 0, present_days: 0, absent_days: 0, worked: 0, late_days: 0, late: 0, early_days: 0, incomplete: 0 });
+      if (!map.has(k)) map.set(k, { key: k, teachers: 0, present_days: 0, absent_days: 0, worked: 0, late_days: 0, late: 0, early_days: 0, overtime_days: 0, overtime: 0, incomplete: 0 });
       const g = map.get(k);
       g.teachers++; g.present_days += t.present_days; g.absent_days += t.absent_days; g.worked += t.worked;
-      g.late_days += t.late_days; g.late += t.late; g.early_days += t.early_days; g.incomplete += t.incomplete;
+      g.late_days += t.late_days; g.late += t.late; g.early_days += t.early_days; g.overtime_days += t.overtime_days; g.overtime += t.overtime; g.incomplete += t.incomplete;
     }
     const rows = [...map.values()].map((g) => ({
       ...g,
@@ -976,6 +1020,15 @@ class Rasd {
     }
     events.sort((a, b) => b.time.localeCompare(a.time));
 
+    // live overtime today: closed minutes plus the currently open session
+    const nowStr = this.now();
+    const openToday = this.s.all("SELECT teacher_id, check_in FROM attendance WHERE cycle_id = ? AND status='open' AND deleted=0 AND date = ?", [cycle.id, today]);
+    const overtimeToday = presentRows.map((r) => {
+      const live = openToday.filter((o) => o.teacher_id === r.teacher_id).reduce((s, o) => s + T.diffMinutes(o.check_in, nowStr), 0);
+      const total = r.worked + live;
+      return { teacher_id: r.teacher_id, name: r.name, subject: r.subject, total, over: Math.max(0, total - cycle.overtime_after), isIn: r.open > 0 };
+    }).filter((x) => x.over > 0).sort((a, b) => b.over - a.over);
+    const rangeOvertime = rangePresent.filter((r) => r.overtime > 0);
     const teacherDays = rangePresent.filter((r) => r.worked > 0).length;
     return {
       cycle, from, to, today,
@@ -987,12 +1040,16 @@ class Rasd {
         avgMinutes: teacherDays ? Math.round(rangeMinutes / teacherDays) : 0,
         rangeAttendanceRate: (rangePresent.length + rangeAbsent) ? Math.round((rangePresent.length / (rangePresent.length + rangeAbsent)) * 1000) / 10 : 0,
         rangeAbsent, rangeLate,
-        kioskAlerts: this.s.get('SELECT COUNT(*) AS n FROM kiosk_events WHERE resolved = 0').n,
+        overtimeToday: overtimeToday.length,
+        rangeOvertimeCases: rangeOvertime.length,
+        rangeOvertimeMinutes: rangeOvertime.reduce((s, r) => s + r.overtime, 0),
         workdays: range.workdays.length, workdaysElapsed: range.workdays.filter((d) => d <= today).length,
       },
       daily, bySubject,
       arrivals: Object.entries(arrivals).sort().map(([h, n]) => ({ hour: `${h}:00`, count: n })),
       recent: events.slice(0, 15),
+      overtimeToday,
+      dailyMinutes: cycle.daily_minutes, overtimeAfter: cycle.overtime_after,
       officialStart: cycle.start_time, officialEnd: cycle.end_time,
       settingsName: settings.systemName,
     };
@@ -1006,10 +1063,9 @@ class Rasd {
     return {
       schools: vals('school'),
       subjects: merge(vals('subject'), cycle ? cycle.subjects : []),
-      groups: merge(vals('group_name'), cycle ? cycle.groups_list : []),
       teachers: this.s.all('SELECT id, name, personal_no FROM teachers ORDER BY name').map((t) => ({ id: t.id, name: t.name, personal_no: t.personal_no })),
     };
   }
 }
 
-module.exports = { Rasd, AppError, DEFAULT_SETTINGS, normalizeDigits };
+module.exports = { Rasd, AppError, DEFAULT_SETTINGS, normalizeDigits, ID_LENGTH };

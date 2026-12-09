@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LogIn, LogOut, Delete, ShieldCheck, Languages, Moon, Sun, CheckCircle2, XCircle, UserRound, Clock3, AlertTriangle, Power, Maximize } from 'lucide-react';
 import { useApp } from '../lib/app';
-import { api } from '../lib/api';
+import { api, native, setFullscreen } from '../lib/api';
 import { translate } from '../lib/i18n';
 import { play } from '../lib/sound';
 import { fmtDateLong, fmtTime12, durLong } from '../lib/format';
@@ -44,10 +44,7 @@ export default function Kiosk() {
   const sound = pub ? pub.sound !== false : true;
 
   useEffect(() => { refreshPublic(); const i = setInterval(refreshPublic, 60000); return () => clearInterval(i); }, [refreshPublic]);
-  // The kiosk is used by teachers: opening it always ends any admin session.
-  useEffect(() => {
-    if (app.admin) { api('auth:logout').catch(() => {}); app.setAdmin(null); }
-  }, [app.admin, app.setAdmin]);
+
   useEffect(() => { setLang(app.lang); }, [app.lang]);
   useEffect(() => {
     document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
@@ -58,8 +55,8 @@ export default function Kiosk() {
     document.documentElement.classList.toggle('dark', app.theme === 'dark');
   }, [app.lang, app.theme]);
 
-  const minLen = pub ? pub.idMinLen : 4;
-  const maxLen = pub ? pub.idMaxLen : 12;
+  const minLen = (pub && pub.idLength) || 9;
+  const maxLen = minLen;
 
   const reset = useCallback(() => {
     setId(''); setInfo(null); setLookupErr(null); setResult(null);
@@ -79,7 +76,7 @@ export default function Kiosk() {
     setInfo(null); setLookupErr(null);
     if (id.length < minLen) return undefined;
     const h = setTimeout(async () => {
-      try { setInfo(await api('kiosk:lookup', id)); } catch (e) { if (e.code !== 'INVALID_ID' || id.length >= maxLen) setLookupErr(e); }
+      try { setInfo(await api('kiosk:lookup', id)); } catch (e) { setLookupErr(e); }
     }, 300);
     return () => clearTimeout(h);
   }, [id, minLen, maxLen]);
@@ -137,7 +134,7 @@ export default function Kiosk() {
     return () => window.removeEventListener('keydown', h);
   });
 
-  useEffect(() => app && window.rasd && window.rasd.onKioskExitRequest(() => setExitOpen(true)), [app]);
+  useEffect(() => { const n = native(); return n ? n.onKioskExitRequest(() => setExitOpen(true)) : undefined; }, []);
 
   const suggested = info ? (info.isIn ? 'out' : 'in') : null;
   const noCycle = pub && !pub.currentCycle;
@@ -147,27 +144,28 @@ export default function Kiosk() {
       <div className="pattern-bg pointer-events-none absolute inset-0 opacity-60" />
       <div className="pointer-events-none absolute -top-40 start-1/2 size-[700px] -translate-x-1/2 rounded-full bg-gold-400/10 blur-3xl rtl:translate-x-1/2" />
 
-      {/* header */}
-      <header className="relative z-10 flex items-center justify-between gap-4 px-8 pt-5">
-        <div className="flex items-center gap-4">
-          <OrgLogo src={pub && pub.ministryLogo} size={64} fallback={false} />
-          <div className="text-white">
-            <div className="text-sm font-medium text-gold-300">{name('ministryName')}</div>
-            <div className="text-2xl font-bold">{name('schoolName')}</div>
-            <div className="text-base text-navy-100">{name('committeeName')}</div>
-          </div>
+      {/* header: logos & tools on the sides, school name centered */}
+      <header className="relative z-10 grid grid-cols-[1fr_auto_1fr] items-start gap-4 px-4 pt-4 md:px-8 md:pt-5">
+        <div className="flex items-center gap-3 justify-self-start">
+          <OrgLogo src={pub && pub.ministryLogo} size={60} fallback={false} />
         </div>
-        <div className="flex items-center gap-2">
-          <button onClick={() => setLang((l) => (l === 'en' ? 'ar' : 'en'))} className="flex h-9 items-center gap-1.5 rounded-xl bg-white/10 px-3 text-xs font-semibold text-white hover:bg-white/20"><Languages className="size-4" />{lang === 'en' ? 'العربية' : 'English'}</button>
+        <div className="text-center text-white">
+          <div className="text-sm font-medium text-gold-300 md:text-base">{name('ministryName')}</div>
+          <div className="mt-1 text-3xl font-extrabold leading-tight tracking-tight drop-shadow md:text-5xl">{name('schoolName')}</div>
+          <div className="mx-auto my-2 h-px w-48 bg-gradient-to-r from-transparent via-gold-400 to-transparent" />
+          <div className="text-base font-semibold text-gold-200 md:text-xl">{name('committeeName')}</div>
+        </div>
+        <div className="flex items-center gap-2 justify-self-end">
+          <button onClick={() => setLang((l) => (l === 'en' ? 'ar' : 'en'))} className="flex h-9 items-center gap-1.5 rounded-xl bg-white/10 px-3 text-xs font-semibold text-white hover:bg-white/20"><Languages className="size-4" /><span className="hidden sm:inline">{lang === 'en' ? 'العربية' : 'English'}</span></button>
           <button onClick={() => setDark((d) => !d)} className="flex size-9 items-center justify-center rounded-xl bg-white/10 text-white hover:bg-white/20">{dark ? <Sun className="size-4" /> : <Moon className="size-4" />}</button>
-          <button onClick={() => nav('/login')} className="flex h-9 items-center gap-1.5 rounded-xl bg-white/10 px-3 text-xs font-semibold text-white hover:bg-white/20"><ShieldCheck className="size-4" />{tt('kiosk_admin')}</button>
-          <OrgLogo src={pub && pub.schoolLogo} size={64} />
+          <button onClick={() => nav(app.admin ? '/admin' : '/login')} className="flex h-9 items-center gap-1.5 rounded-xl bg-white/10 px-3 text-xs font-semibold text-white hover:bg-white/20"><ShieldCheck className="size-4" /><span className="hidden sm:inline">{tt('kiosk_admin')}</span></button>
+          <span className="hidden md:block"><OrgLogo src={pub && pub.schoolLogo} size={60} /></span>
         </div>
       </header>
 
-      <main className="relative z-10 flex flex-1 items-center justify-center gap-10 px-8 py-4 xl:gap-16">
+      <main className="relative z-10 flex flex-1 flex-col items-center justify-center gap-6 overflow-y-auto px-4 py-4 lg:flex-row lg:gap-16 lg:px-8">
         {/* left: clock & welcome */}
-        <section className="hidden max-w-md flex-1 flex-col items-center gap-8 lg:flex">
+        <section className="hidden max-w-md flex-1 flex-col items-center gap-7 lg:flex">
           <Clock lang={lang} />
           <div className="gold-line w-64" />
           <div className="text-center">
@@ -233,7 +231,7 @@ export default function Kiosk() {
 
       <footer className="relative z-10 flex items-center justify-center gap-3 pb-4 text-sm text-navy-200">
         <RasdLogo size={26} />
-        <span className="font-bold text-white">{lang === 'en' ? 'RASD' : 'رَصْد'}</span>
+        <span className="font-bold text-white">{(lang === 'en' ? pub && pub.systemNameEn : pub && pub.systemName) || t('appName')}</span>
         <span className="text-gold-400">|</span>
         <span>{tt('kiosk_footer')}</span>
       </footer>
@@ -284,7 +282,9 @@ function ExitKiosk({ tt, onClose }) {
   const go = async (kind) => {
     setErr('');
     try {
-      await api(kind === 'quit' ? 'app:quit' : 'kiosk:exit', { username: u, password: p });
+      await api('auth:verify', { username: u, password: p });
+      if (kind === 'quit' && native()) await native().quit();
+      else await setFullscreen(false);
       onClose();
     } catch (e) { setErr(tt(`err_${e.code}`)); }
   };

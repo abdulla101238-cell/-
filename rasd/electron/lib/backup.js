@@ -61,14 +61,16 @@ class BackupManager {
     if (!ok) throw Object.assign(new Error('INVALID_BACKUP_FILE'), { code: 'INVALID_BACKUP_FILE' });
   }
 
-  exportPortable(filePath, password) {
+  portableBuffer(password) {
     if (!password || String(password).length < 4) throw Object.assign(new Error('WEAK_PASSWORD'), { code: 'WEAK_PASSWORD' });
-    const raw = this.getStore().exportBytes();
-    fs.writeFileSync(filePath, encryptWithPassword(raw, password));
+    return encryptWithPassword(this.getStore().exportBytes(), password);
   }
 
-  async readPortable(filePath, password) {
-    const buf = fs.readFileSync(filePath);
+  exportPortable(filePath, password) { fs.writeFileSync(filePath, this.portableBuffer(password)); }
+
+  async readPortable(filePath, password) { return this.readPortableBuffer(fs.readFileSync(filePath), password); }
+
+  async readPortableBuffer(buf, password) {
     let raw;
     if (isPasswordContainer(buf)) {
       try { raw = decryptWithPassword(buf, password); } catch (e) { throw Object.assign(new Error(e.message), { code: e.message }); }

@@ -105,6 +105,18 @@ const MIGRATIONS = [
     created_at TEXT NOT NULL
   );
   `,
+  // v2: overtime per cycle, persistent admin sessions, reset settings that became fixed or device-local
+  `
+  ALTER TABLE cycles ADD COLUMN daily_minutes INTEGER NOT NULL DEFAULT 420;
+  ALTER TABLE cycles ADD COLUMN overtime_after INTEGER NOT NULL DEFAULT 450;
+  CREATE TABLE IF NOT EXISTS sessions (
+    token TEXT PRIMARY KEY,
+    admin_id INTEGER NOT NULL,
+    created_at TEXT NOT NULL,
+    last_at TEXT NOT NULL
+  );
+  DELETE FROM settings WHERE key IN ('idMinLen','idMaxLen','adminIdleMin','kioskOnStart','autoStart','systemName','systemNameEn');
+  `,
 ];
 
 class Store {

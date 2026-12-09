@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CalendarRange, Plus, Pencil, Star, Archive, ArchiveRestore, Trash2, Users, Clock, X } from 'lucide-react';
-import { useApp } from '../lib/app';
+import { CalendarRange, Plus, Pencil, Star, Archive, ArchiveRestore, Trash2, Users, Clock, X, Flame, Timer } from 'lucide-react';
+import { useApp, useLive } from '../lib/app';
 import { PageHeader, Button, Modal, Field, Input, Textarea, Badge, ConfirmDialog, Toggle, Empty } from '../components/ui';
 import { fmtDate, todayStr, addDays } from '../lib/format';
 
-const blank = () => ({ name: '', academic_year: '', semester: '', start_date: todayStr(), end_date: addDays(todayStr(), 14), work_days: [0, 1, 2, 3, 4], holidays: [], start_time: '07:00', end_time: '14:00', late_grace: 10, early_grace: 10, subjects: [], groups_list: [], notes: '', include_all_teachers: true, make_current: false });
+const blank = () => ({ name: '', academic_year: '', semester: '', start_date: todayStr(), end_date: addDays(todayStr(), 14), work_days: [0, 1, 2, 3, 4], holidays: [], start_time: '07:00', end_time: '14:00', late_grace: 10, early_grace: 10, subjects: [], notes: '', dailyH: 7, overH: 7.5, include_all_teachers: true, make_current: false });
 const splitList = (s) => s.split(/[,،\n]/).map((x) => x.trim()).filter(Boolean);
 
 export default function Cycles() {
@@ -14,11 +14,11 @@ export default function Cycles() {
   const [parts, setParts] = useState(null);
   const [del, setDel] = useState(null);
   const load = useCallback(async () => { setList(await call('cycles:list')); refreshPublic(); }, [call, refreshPublic]);
-  useEffect(() => { load(); }, [load]);
+  useLive(load, [load]);
 
   const save = async () => {
-    const { id, ...d } = form;
-    const payload = { ...d, subjects: splitList(d.subjectsText ?? (d.subjects || []).join('\n')), groups_list: splitList(d.groupsText ?? (d.groups_list || []).join('\n')) };
+    const { id, dailyH, overH, subjectsText, groupsText, ...d } = form;
+    const payload = { ...d, subjects: splitList(subjectsText ?? (d.subjects || []).join('\n')), daily_minutes: Math.round(Number(dailyH) * 60), overtime_after: Math.round(Number(overH) * 60) };
     if (id) await call('cycles:update', id, payload); else await call('cycles:create', payload);
     toast(t('saved')); setForm(null); load();
   };
@@ -42,11 +42,13 @@ export default function Cycles() {
               <Info label={t('c_end')} value={fmtDate(c.end_date, lang)} />
               <Info label={t('officialHours')} value={<span dir="ltr">{c.start_time} – {c.end_time}</span>} icon={Clock} />
               <Info label={t('c_workdays')} value={c.work_days.map((d) => t(`wd${d}`).slice(0, lang === 'en' ? 3 : 10)).join('، ')} />
+              <Info label={t('c_dailyHours')} value={`${(c.daily_minutes ?? 420) / 60}`} icon={Timer} />
+              <Info label={t('c_overtimeAfter')} value={`${(c.overtime_after ?? 450) / 60}`} icon={Flame} />
               <Info label={t('c_participants')} value={c.participants} icon={Users} />
               <Info label={t('c_records')} value={c.records} />
             </div>
             <div className="mt-4 flex flex-wrap gap-1.5 border-t border-navy-100 pt-3 dark:border-navy-800">
-              <Button size="sm" variant="outline" icon={Pencil} onClick={() => setForm({ ...c, subjectsText: c.subjects.join('\n'), groupsText: c.groups_list.join('\n') })}>{t('edit')}</Button>
+              <Button size="sm" variant="outline" icon={Pencil} onClick={() => setForm({ ...c, subjectsText: c.subjects.join('\n'), dailyH: (c.daily_minutes ?? 420) / 60, overH: (c.overtime_after ?? 450) / 60 })}>{t('edit')}</Button>
               <Button size="sm" variant="outline" icon={Users} onClick={() => setParts(c)}>{t('c_manage')}</Button>
               {!c.is_current && c.status === 'active' && <Button size="sm" variant="gold" icon={Star} onClick={async () => { await call('cycles:setCurrent', c.id); load(); }}>{t('c_setCurrent')}</Button>}
               {c.status === 'active'
@@ -111,8 +113,9 @@ function CycleForm({ form, setForm, onSave }) {
             <Button size="sm" variant="outline" type="button" disabled={!hol} onClick={() => { if (!form.holidays.includes(hol)) set('holidays', [...form.holidays, hol].sort()); setHol(''); }}>{t('c_addHoliday')}</Button>
           </div>
         </div>
-        <Field label={t('c_subjects')} hint={t('c_listHint')} className="col-span-2"><Textarea value={form.subjectsText ?? ''} onChange={(e) => set('subjectsText', e.target.value)} /></Field>
-        <Field label={t('c_groups')} hint={t('c_listHint')} className="col-span-2"><Textarea value={form.groupsText ?? ''} onChange={(e) => set('groupsText', e.target.value)} /></Field>
+        <Field label={t('c_dailyHours')} className="col-span-1 md:col-span-2"><Input type="number" min="1" max="24" step="0.25" value={form.dailyH} onChange={(e) => set('dailyH', e.target.value)} /></Field>
+        <Field label={t('c_overtimeAfter')} className="col-span-1 md:col-span-2"><Input type="number" min="1" max="24" step="0.25" value={form.overH} onChange={(e) => set('overH', e.target.value)} /></Field>
+        <Field label={t('c_subjects')} hint={t('c_listHint')} className="col-span-2 md:col-span-4"><Textarea value={form.subjectsText ?? ''} onChange={(e) => set('subjectsText', e.target.value)} /></Field>
         <Field label={t('notes')} className="col-span-2 md:col-span-4"><Input value={form.notes || ''} onChange={(e) => set('notes', e.target.value)} /></Field>
         {!form.id && <div className="col-span-2 md:col-span-4 grid gap-x-6 md:grid-cols-2">
           <Toggle label={t('c_includeAll')} checked={form.include_all_teachers} onChange={(v) => set('include_all_teachers', v)} />

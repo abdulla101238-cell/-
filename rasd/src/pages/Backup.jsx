@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { DatabaseBackup, Save, FolderOpen, Upload, Download, RotateCcw, ShieldCheck } from 'lucide-react';
 import { useApp } from '../lib/app';
+import { pickFile, native } from '../lib/api';
 import { PageHeader, Button, Modal, Field, Input, Badge, Empty } from '../components/ui';
 import { fmtDateTime } from '../lib/format';
 
@@ -9,7 +10,9 @@ export default function Backup() {
   const [data, setData] = useState({ list: [], dir: '' });
   const [restore, setRestore] = useState(null);
   const [exp, setExp] = useState(false);
-  const [imp, setImp] = useState(false);
+  const [imp, setImp] = useState(null);
+  const [dev, setDev] = useState(null);
+  useEffect(() => { if (native()) native().getDevice().then(setDev); }, []);
   const load = useCallback(async () => setData(await call('backup:list')), [call]);
   useEffect(() => { load(); }, [load]);
   const afterRestore = async () => { toast(t('b_restored')); await refreshPublic(); setAdmin(null); };
@@ -19,7 +22,7 @@ export default function Backup() {
         actions={<>
           <Button icon={Save} onClick={async () => { await call('backup:create'); toast(t('done')); load(); }}>{t('b_create')}</Button>
           <Button variant="gold" icon={Download} onClick={() => setExp(true)}>{t('b_export')}</Button>
-          <Button variant="outline" icon={Upload} onClick={() => setImp(true)}>{t('b_import')}</Button>
+          <Button variant="outline" icon={Upload} onClick={async () => { const f = await pickFile('.rasd,.rbk'); if (f) setImp(f); }}>{t('b_import')}</Button>
         </>} />
       <div className="card mb-5 flex items-start gap-3 p-4 text-sm text-navy-600 dark:text-navy-200">
         <ShieldCheck className="mt-0.5 size-5 shrink-0 text-ok-500" /><p>{t('b_info')}</p>
@@ -27,7 +30,7 @@ export default function Backup() {
       <div className="card overflow-hidden">
         <div className="flex items-center justify-between border-b border-navy-100 p-4 dark:border-navy-800">
           <div><div className="font-bold">{t('b_local')}</div><div className="font-mono text-xs text-navy-400" dir="ltr">{data.dir}</div></div>
-          <Button variant="outline" size="sm" icon={FolderOpen} onClick={() => call('backup:openFolder')}>{t('b_folder')}</Button>
+          {native() && dev && dev.isServer && <Button variant="outline" size="sm" icon={FolderOpen} onClick={() => native().openDataFolder()}>{t('b_folder')}</Button>}
         </div>
         {data.list.length ? (
           <table className="w-full text-sm">
@@ -52,9 +55,9 @@ export default function Backup() {
       <PasswordModal open={exp} title={t('b_export')} message={t('b_filePasswordHint')} confirmPw
         fields={[{ key: 'pw', label: t('b_filePassword') }]} onClose={() => setExp(false)}
         onSubmit={async (v) => { const f = await call('backup:exportPortable', v.pw); if (f) toast(t('done')); }} />
-      <PasswordModal open={imp} title={t('b_import')} message={t('b_restoreQ')} danger
-        fields={[{ key: 'filePw', label: t('b_filePassword') }, { key: 'pw', label: t('b_yourPassword') }]} onClose={() => setImp(false)}
-        onSubmit={async (v) => { const r = await call('backup:importPortable', v.filePw, v.pw); if (r) await afterRestore(); }} />
+      <PasswordModal open={!!imp} title={`${t('b_import')}${imp ? ` — ${imp.name}` : ''}`} message={t('b_restoreQ')} danger
+        fields={[{ key: 'filePw', label: t('b_filePassword') }, { key: 'pw', label: t('b_yourPassword') }]} onClose={() => setImp(null)}
+        onSubmit={async (v) => { const r = await call('backup:importPortable', { base64: imp.base64, password: v.filePw, adminPassword: v.pw }); if (r) await afterRestore(); }} />
     </div>
   );
 }

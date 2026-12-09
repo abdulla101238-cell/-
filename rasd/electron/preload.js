@@ -1,10 +1,18 @@
 'use strict';
 const { contextBridge, ipcRenderer } = require('electron');
 
-// Results are returned as plain objects ({ ok, data, code }) because custom
-// Error properties do not survive the context bridge. The renderer unwraps them.
-contextBridge.exposeInMainWorld('rasd', {
-  call: (channel, ...args) => ipcRenderer.invoke(channel, ...args),
+// Controls for this computer's own window only. All data goes through the HTTP API.
+contextBridge.exposeInMainWorld('rasdNative', {
+  isElectron: true,
+  getKiosk: () => ipcRenderer.invoke('native:getKiosk'),
+  setKiosk: (on) => ipcRenderer.invoke('native:setKiosk', on),
+  quit: () => ipcRenderer.invoke('native:quit'),
+  getDevice: () => ipcRenderer.invoke('native:getDevice'),
+  setDevice: (patch) => ipcRenderer.invoke('native:setDevice', patch),
+  connect: (url) => ipcRenderer.invoke('native:connect', url),
+  disconnect: () => ipcRenderer.invoke('native:disconnect'),
+  retry: () => ipcRenderer.invoke('native:retry'),
+  openDataFolder: () => ipcRenderer.invoke('native:openDataFolder'),
   onKioskExitRequest: (cb) => {
     const h = () => cb();
     ipcRenderer.on('kiosk:exit-request', h);

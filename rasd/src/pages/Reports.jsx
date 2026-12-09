@@ -1,25 +1,27 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { BarChart3, CalendarDays, Users, UserRound, Sigma, UserX, UserCheck, AlertTriangle, BookOpen, School, Layers, Award, SlidersHorizontal, Play, ClipboardList } from 'lucide-react';
+import { BarChart3, CalendarDays, Users, UserRound, Sigma, UserX, UserCheck, AlertTriangle, BookOpen, School, Flame, Award, SlidersHorizontal, Play, ClipboardList } from 'lucide-react';
 import { useApp } from '../lib/app';
+import { useSearchParams } from 'react-router-dom';
 import DataTable from '../components/DataTable';
 import { PageHeader, Button, Field, Input, Select, Badge, Spinner, Segmented } from '../components/ui';
 import { todayStr, fmtDate, hm, dur, durLong, hours1 } from '../lib/format';
 
 const TYPES = [
-  { id: 'daily', icon: CalendarDays }, { id: 'all', icon: Users }, { id: 'teacher', icon: UserRound },
+  { id: 'daily', icon: CalendarDays }, { id: 'overtime', icon: Flame }, { id: 'all', icon: Users }, { id: 'teacher', icon: UserRound },
   { id: 'totals', icon: Sigma }, { id: 'absence', icon: UserX }, { id: 'present', icon: UserCheck },
   { id: 'notout', icon: AlertTriangle }, { id: 'records', icon: ClipboardList }, { id: 'bySubject', icon: BookOpen }, { id: 'bySchool', icon: School },
-  { id: 'byGroup', icon: Layers }, { id: 'final', icon: Award }, { id: 'custom', icon: SlidersHorizontal },
+  { id: 'final', icon: Award }, { id: 'custom', icon: SlidersHorizontal },
 ];
 
 const statusTone = { present: 'green', absent: 'red', in: 'blue', incomplete: 'gold' };
 
 export default function Reports() {
   const { t, call, lang } = useApp();
-  const [type, setType] = useState('daily');
+  const [sp] = useSearchParams();
+  const [type, setType] = useState(() => (TYPES.some((x) => x.id === sp.get('type')) ? sp.get('type') : 'daily'));
   const [cycles, setCycles] = useState([]);
-  const [opts, setOpts] = useState({ schools: [], subjects: [], groups: [], teachers: [] });
-  const [f, setF] = useState({ cycleId: '', date: todayStr(), from: '', to: '', teacherId: '', school: '', subject: '', group: '', absType: 'all', base: 'daily', sortKey: '', sortDir: 'asc' });
+  const [opts, setOpts] = useState({ schools: [], subjects: [], teachers: [] });
+  const [f, setF] = useState({ cycleId: '', date: todayStr(), from: '', to: '', teacherId: '', school: '', subject: '', absType: 'all', base: 'daily', sortKey: '', sortDir: 'asc' });
   const [data, setData] = useState(null);
   const [busy, setBusy] = useState(false);
   const [runKey, setRunKey] = useState(0);
@@ -40,12 +42,12 @@ export default function Reports() {
     if (type === 'teacher' && !f.teacherId) { setData({ rows: [], needTeacher: true }); return; }
     setBusy(true);
     try {
-      const filters = { school: f.school || undefined, subject: f.subject || undefined, group: f.group || undefined, teacherId: type === 'teacher' ? Number(f.teacherId) : (f.teacherId ? Number(f.teacherId) : undefined) };
+      const filters = { school: f.school || undefined, subject: f.subject || undefined, teacherId: type === 'teacher' ? Number(f.teacherId) : (f.teacherId ? Number(f.teacherId) : undefined) };
       const q = { cycleId: Number(f.cycleId), from: f.from, to: f.to, filters };
       let res;
       const base = type === 'custom' ? f.base : null;
       if (type === 'daily') res = await call('stats:daily', { ...q, from: f.date, to: f.date });
-      else if (['all', 'teacher', 'absence'].includes(type) || base === 'daily') res = await call('stats:daily', q);
+      else if (['all', 'teacher', 'absence', 'overtime'].includes(type) || base === 'daily') res = await call('stats:daily', q);
       else if (['totals', 'final'].includes(type) || base === 'totals') res = await call('stats:totals', q);
       else if (type === 'present') res = { rows: await call('attendance:presentNow') };
       else if (type === 'notout') {
@@ -53,9 +55,10 @@ export default function Reports() {
         res = { rows: rows.filter((r) => r.status !== 'closed') };
       } else if (type === 'records' || base === 'records') {
         const rows = await call('attendance:list', { cycleId: Number(f.cycleId), from: f.from, to: f.to });
-        res = { rows: rows.filter((r) => (!filters.school || r.school === filters.school) && (!filters.subject || r.subject === filters.subject) && (!filters.group || r.group_name === filters.group) && (!filters.teacherId || r.teacher_id === filters.teacherId)) };
-      } else if (type.startsWith('by')) res = await call('stats:groups', { bySubject: 'subject', bySchool: 'school', byGroup: 'group' }[type], q);
+        res = { rows: rows.filter((r) => (!filters.school || r.school === filters.school) && (!filters.subject || r.subject === filters.subject) && (!filters.teacherId || r.teacher_id === filters.teacherId)) };
+      } else if (type.startsWith('by')) res = await call('stats:groups', { bySubject: 'subject', bySchool: 'school' }[type], q);
       let rows = res.rows || [];
+      if (type === 'overtime') rows = rows.filter((r) => r.overtime > 0);
       if (type === 'absence') {
         rows = rows.flatMap((r) => {
           const out = [];
@@ -78,14 +81,15 @@ export default function Reports() {
   const columns = useMemo(() => {
     const pick = (...keys) => [C.index, ...keys.map((k) => C[k])];
     switch (effective) {
-      case 'daily': return pick('personal_no', 'name', 'subject', 'school', 'group_name', 'first_in', 'last_out', 'sessions', 'worked', 'late', 'early', 'dstatus');
-      case 'all': return pick('date', 'weekday', 'personal_no', 'name', 'subject', 'school', 'group_name', 'first_in', 'last_out', 'sessions', 'worked', 'late', 'early', 'dstatus');
-      case 'teacher': return pick('date', 'weekday', 'first_in', 'last_out', 'sessions', 'worked', 'late', 'early', 'dstatus');
-      case 'absence': return pick('date', 'weekday', 'personal_no', 'name', 'subject', 'school', 'group_name', 'kind', 'first_in', 'last_out', 'late', 'early');
-      case 'totals': case 'final': return pick('personal_no', 'name', 'subject', 'school', 'group_name', 'present_days', 'absent_days', 'attendance_rate', 'tworked', 'avg', 'late_days', 'tlate', 'early_days', 'tearly', 'incomplete');
-      case 'present': return pick('personal_no', 'name', 'subject', 'group_name', 'school', 'since', 'elapsed');
+      case 'daily': return pick('personal_no', 'name', 'subject', 'school', 'first_in', 'last_out', 'sessions', 'worked', 'overtime', 'late', 'early', 'dstatus');
+      case 'all': return pick('date', 'weekday', 'personal_no', 'name', 'subject', 'school', 'first_in', 'last_out', 'sessions', 'worked', 'overtime', 'late', 'early', 'dstatus');
+      case 'overtime': return pick('date', 'weekday', 'personal_no', 'name', 'subject', 'school', 'first_in', 'last_out', 'worked', 'overtime');
+      case 'teacher': return pick('date', 'weekday', 'first_in', 'last_out', 'sessions', 'worked', 'overtime', 'late', 'early', 'dstatus');
+      case 'absence': return pick('date', 'weekday', 'personal_no', 'name', 'subject', 'school', 'kind', 'first_in', 'last_out', 'late', 'early');
+      case 'totals': case 'final': return pick('personal_no', 'name', 'subject', 'school', 'present_days', 'absent_days', 'attendance_rate', 'tworked', 'avg', 'overtime_days', 'tovertime', 'late_days', 'tlate', 'early_days', 'tearly', 'incomplete');
+      case 'present': return pick('personal_no', 'name', 'subject', 'school', 'since', 'elapsed');
       case 'notout': return pick('date', 'personal_no', 'name', 'subject', 'check_in', 'rstatus');
-      case 'records': return pick('date', 'weekday_r', 'personal_no', 'name', 'subject', 'school', 'group_name', 'check_in', 'check_out', 'minutes', 'rstatus', 'source', 'notes');
+      case 'records': return pick('date', 'weekday_r', 'personal_no', 'name', 'subject', 'school', 'check_in', 'check_out', 'minutes', 'rstatus', 'source', 'notes');
       default: return [C.index, C.key, C.teachers, C.present_days, C.absent_days, C.attendance_rate, C.tworked, C.avg, C.late_days, C.tlate, C.incomplete];
     }
   }, [C, effective]);
@@ -98,24 +102,27 @@ export default function Reports() {
     [t('r_period'), type === 'daily' ? fmtDate(f.date, lang) : type === 'present' || type === 'notout' ? fmtDate(todayStr(), lang) : `${fmtDate(f.from, lang)} – ${fmtDate(f.to, lang)}`],
   ];
   if (type === 'teacher' && f.teacherId) { const tt = opts.teachers.find((x) => String(x.id) === String(f.teacherId)); if (tt) meta.push([t('teacher'), `${tt.name} (${tt.personal_no})`]); }
-  ['school', 'subject', 'group'].forEach((k) => { if (f[k]) meta.push([t(k === 'group' ? 'group_name' : k), f[k]]); });
+  ['school', 'subject'].forEach((k) => { if (f[k]) meta.push([t(k), f[k]]); });
 
   const summary = useMemo(() => {
     if (!data) return null;
     if (['totals', 'final'].includes(effective)) {
       const s = (k) => rows.reduce((a, r) => a + (r[k] || 0), 0);
-      return [[t('k_total'), rows.length], [t('col_present_days'), s('present_days')], [t('col_absent_days'), s('absent_days')], [t('col_worked'), `${hours1(s('worked'))} ${t('hours')}`], [t('col_late_days'), s('late_days')], [t('col_incomplete'), s('incomplete')]];
+      return [[t('k_total'), rows.length], [t('col_present_days'), s('present_days')], [t('col_absent_days'), s('absent_days')], [t('col_worked'), `${hours1(s('worked'))} ${t('hours')}`], [t('col_overtime_days'), s('overtime_days')], [t('col_late_days'), s('late_days')], [t('col_incomplete'), s('incomplete')]];
+    }
+    if (effective === 'overtime') {
+      return [[t('col_overtime_days'), rows.length], [t('col_teachers'), new Set(rows.map((r) => r.teacher_id)).size], [t('col_overtime'), durLong(rows.reduce((a, r) => a + (r.overtime || 0), 0), lang)]];
     }
     if (['daily', 'all', 'teacher'].includes(effective)) {
       const present = rows.filter((r) => r.status !== 'absent').length;
-      return [[t('present'), present], [t('absent'), rows.filter((r) => r.status === 'absent').length], [t('late'), rows.filter((r) => r.late > 0).length], [t('col_worked'), durLong(totalWorked, lang)]];
+      return [[t('present'), present], [t('absent'), rows.filter((r) => r.status === 'absent').length], [t('late'), rows.filter((r) => r.late > 0).length], [t('col_overtime'), rows.filter((r) => r.overtime > 0).length], [t('col_worked'), durLong(totalWorked, lang)]];
     }
     return null;
   }, [data, effective, rows, t, lang, totalWorked]);
 
   const footerRow = (cols, rs) => {
-    const sums = { worked: 'worked', tworked: 'worked', present_days: 'present_days', absent_days: 'absent_days', late_days: 'late_days', early_days: 'early_days', incomplete: 'incomplete', teachers: 'teachers', sessions: 'sessions', minutes: 'minutes', tlate: 'late', tearly: 'early' };
-    const timeKeys = ['worked', 'tworked', 'minutes', 'tlate', 'tearly'];
+    const sums = { worked: 'worked', tworked: 'worked', present_days: 'present_days', absent_days: 'absent_days', late_days: 'late_days', early_days: 'early_days', incomplete: 'incomplete', teachers: 'teachers', sessions: 'sessions', minutes: 'minutes', tlate: 'late', tearly: 'early', overtime: 'overtime', tovertime: 'overtime', overtime_days: 'overtime_days' };
+    const timeKeys = ['worked', 'tworked', 'minutes', 'tlate', 'tearly', 'overtime', 'tovertime'];
     if (!cols.some((c) => sums[c.key])) return undefined;
     return cols.map((c, i) => {
       if (i === 0) return t('total');
@@ -160,10 +167,9 @@ export default function Reports() {
                   </Select>
                 </Field>
               )}
-              {!['present', 'notout', 'teacher', 'bySubject', 'bySchool', 'byGroup'].includes(type) && <>
+              {!['present', 'notout', 'teacher', 'bySubject', 'bySchool'].includes(type) && <>
                 <FilterSelect label={t('school')} value={f.school} list={opts.schools} onChange={(v) => setF({ ...f, school: v })} />
                 <FilterSelect label={t('subject')} value={f.subject} list={opts.subjects} onChange={(v) => setF({ ...f, subject: v })} />
-                <FilterSelect label={t('group_name')} value={f.group} list={opts.groups} onChange={(v) => setF({ ...f, group: v })} />
               </>}
               {type === 'absence' && (
                 <Field label={t('r_statusFilter')}>
@@ -203,8 +209,7 @@ export default function Reports() {
             <DataTable key={`${type}-${f.base}-${runKey}`} id={`report-${type}${type === 'custom' ? `-${f.base}` : ''}`} columns={columns} rows={rows} rowKey={(r) => r._i}
               initialSort={type === 'custom' && f.sortKey ? { key: f.sortKey, dir: f.sortDir } : undefined}
               exportInfo={{
-                title: typeTitle, fileName: `RASD-${type}-${todayStr()}`, meta, summary: summary || undefined, footerRow,
-                signatures: type === 'final' ? [t('r_signPrepared'), t('r_signCommittee'), t('r_signPrincipal')] : undefined,
+                title: typeTitle, fileName: `Control-AlHidd-${type}-${todayStr()}`, meta, summary: summary || undefined, footerRow,
               }} />
           ))}
         </div>
@@ -226,6 +231,7 @@ function FilterSelect({ label, value, list, onChange }) {
 }
 
 function colDefs(t, lang) {
+  const otCell = (v) => (v ? <span className="font-bold text-gold-600 dark:text-gold-300">+{dur(v)}</span> : '—');
   const minCell = (v) => (v ? <span className="font-semibold text-bad-500">{dur(v)}</span> : '—');
   const timeCol = (key, labelKey, field) => ({ key, label: t(labelKey), value: (r) => (r[field] ? r[field].slice(11, 16) : null), render: (r) => <span className="tabular-nums">{hm(r[field])}</span> });
   return {
@@ -237,7 +243,6 @@ function colDefs(t, lang) {
     name: { key: 'name', label: t('col_name'), align: 'start', render: (r) => <span className="font-semibold">{r.name}</span> },
     school: { key: 'school', label: t('col_school') },
     subject: { key: 'subject', label: t('col_subject') },
-    group_name: { key: 'group_name', label: t('col_group_name') },
     first_in: timeCol('first_in', 'col_first_in', 'first_in'),
     last_out: timeCol('last_out', 'col_last_out', 'last_out'),
     check_in: timeCol('check_in', 'col_check_in', 'check_in'),
@@ -248,6 +253,9 @@ function colDefs(t, lang) {
     minutes: { key: 'minutes', label: t('col_minutes'), value: (r) => r.minutes, exportValue: (r) => (r.minutes == null ? '' : dur(r.minutes)), render: (r) => (r.minutes == null ? '—' : dur(r.minutes)) },
     late: { key: 'late', label: t('col_late'), value: (r) => r.late, exportValue: (r) => (r.late ? dur(r.late) : ''), render: (r) => minCell(r.late) },
     early: { key: 'early', label: t('col_early'), value: (r) => r.early, exportValue: (r) => (r.early ? dur(r.early) : ''), render: (r) => minCell(r.early) },
+    overtime: { key: 'overtime', label: t('col_overtime'), value: (r) => r.overtime || 0, exportValue: (r) => (r.overtime ? dur(r.overtime) : ''), render: (r) => otCell(r.overtime) },
+    tovertime: { key: 'tovertime', label: t('col_overtime'), value: (r) => r.overtime || 0, exportValue: (r) => (r.overtime ? dur(r.overtime) : ''), render: (r) => otCell(r.overtime) },
+    overtime_days: { key: 'overtime_days', label: t('col_overtime_days'), type: 'number', render: (r) => (r.overtime_days ? <Badge tone="gold">{r.overtime_days}</Badge> : 0) },
     tlate: { key: 'tlate', label: t('col_late'), value: (r) => r.late, exportValue: (r) => (r.late ? dur(r.late) : ''), render: (r) => minCell(r.late) },
     tearly: { key: 'tearly', label: t('col_early'), value: (r) => r.early, exportValue: (r) => (r.early ? dur(r.early) : ''), render: (r) => minCell(r.early) },
     dstatus: { key: 'dstatus', label: t('col_status'), value: (r) => t(`ds_${r.status}`), render: (r) => <Badge tone={statusTone[r.status]}>{t(`ds_${r.status}`)}</Badge> },

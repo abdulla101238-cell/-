@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Legend, AreaChart, Area, PieChart, Pie, Cell } from 'recharts';
-import { LayoutDashboard, Users, UserCheck, LogOut, UserX, Timer, AlertTriangle, Percent, Clock, Hourglass, TrendingUp, Activity, RefreshCw, CalendarDays, LogIn } from 'lucide-react';
-import { useApp } from '../lib/app';
+import { LayoutDashboard, Users, UserCheck, LogOut, UserX, Timer, AlertTriangle, Percent, Clock, Hourglass, TrendingUp, Activity, RefreshCw, CalendarDays, LogIn, Flame } from 'lucide-react';
+import { useApp, useLive } from '../lib/app';
 import { PageHeader, Stat, Spinner, Button, Empty, Badge } from '../components/ui';
 import RangePicker from '../components/RangePicker';
 import { hours1, durLong, fmtTime12, fmtDate, dur } from '../lib/format';
@@ -18,7 +18,8 @@ export default function Dashboard() {
     const q = range.preset === 'cycle' ? {} : { from: range.from, to: range.to };
     setD(await call('stats:dashboard', q));
   }, [call, range]);
-  useEffect(() => { load(); const i = setInterval(load, 20000); return () => clearInterval(i); }, [load]);
+  useLive(load, [load]);
+  useEffect(() => { const i = setInterval(load, 60000); return () => clearInterval(i); }, [load]);
 
   if (!d) return <Spinner />;
   if (!d.cycle) return <Empty icon={CalendarDays} text={t('noCycle')} />;
@@ -35,15 +36,6 @@ export default function Dashboard() {
         subtitle={`${d.cycle.name} • ${t('officialHours')}: ${d.officialStart} – ${d.officialEnd}`}
         actions={<><RangePicker value={range} onChange={setRange} cycle={d.cycle} /><Button variant="outline" size="sm" icon={RefreshCw} onClick={load}>{t('refresh')}</Button></>} />
 
-      {(k.incomplete > 0 || k.kioskAlerts > 0) && (
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-gold-300 bg-gold-50 px-4 py-3 text-sm dark:border-gold-700/50 dark:bg-gold-400/10">
-          <AlertTriangle className="size-5 text-gold-600" />
-          {k.incomplete > 0 && <span className="font-medium">{t('incompleteNotice', { n: k.incomplete })}</span>}
-          {k.incomplete > 0 && <Button size="sm" variant="gold" onClick={() => nav('/admin/attendance?status=incomplete')}>{t('a_fix')}</Button>}
-          {k.kioskAlerts > 0 && <Button size="sm" variant="outline" onClick={() => nav('/admin/alerts')}>{t('alertsPending')}: {k.kioskAlerts}</Button>}
-        </div>
-      )}
-
       <div>
         <h2 className="mb-3 text-sm font-bold text-navy-500 dark:text-navy-300">{t('dash_today')}</h2>
         <div className="grid grid-cols-2 gap-4 md:grid-cols-4 xl:grid-cols-6">
@@ -59,7 +51,32 @@ export default function Dashboard() {
           <Stat label={t('k_rangeHours')} value={hours1(k.rangeMinutes)} icon={Hourglass} sub={`${fmtDate(d.from, lang)} – ${fmtDate(d.to, lang)}`} />
           <Stat label={t('k_cycleHours')} value={hours1(k.cycleMinutes)} icon={TrendingUp} />
           <Stat label={t('k_avg')} value={dur(k.avgMinutes)} icon={Timer} sub={`${t('k_rangeRate')}: ${k.rangeAttendanceRate}%`} />
+          <Stat label={t('k_overtime')} value={k.overtimeToday} icon={Flame} accent="text-bad-500" sub={t('overtimeHint', { h: dur(d.overtimeAfter) })} onClick={() => document.getElementById('overtime-panel')?.scrollIntoView({ behavior: 'smooth' })} />
+          <Stat label={t('k_rangeOvertime')} value={k.rangeOvertimeCases} icon={Flame} accent="text-gold-600" sub={`${t('overtime')}: ${dur(k.rangeOvertimeMinutes)}`} onClick={() => nav('/admin/reports?type=overtime')} />
         </div>
+      </div>
+
+      <div id="overtime-panel" className="card p-5">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="flex items-center gap-2 font-bold"><Flame className="size-5 text-bad-500" />{t('overtimeTitle')}</h3>
+          <div className="flex items-center gap-2">
+            <Badge tone="gold">{t('overtimeHint', { h: dur(d.overtimeAfter) })}</Badge>
+            <Button size="sm" variant="outline" onClick={() => nav('/admin/reports?type=overtime')}>{t('viewAll')}</Button>
+          </div>
+        </div>
+        {d.overtimeToday.length ? (
+          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+            {d.overtimeToday.map((o) => (
+              <div key={o.teacher_id} className="flex items-center gap-3 rounded-xl border border-bad-500/20 bg-bad-500/5 px-3 py-2.5">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 truncate text-sm font-semibold">{o.isIn && <span className="size-2 animate-pulse rounded-full bg-ok-500" />}{o.name}</div>
+                  <div className="text-xs text-navy-400">{t('totalToday')}: {dur(o.total)}</div>
+                </div>
+                <div className="text-end"><div className="text-lg font-bold tabular-nums text-bad-500">+{dur(o.over)}</div></div>
+              </div>
+            ))}
+          </div>
+        ) : <div className="py-6 text-center text-sm text-navy-400">{t('overtimeNone')}</div>}
       </div>
 
       <div className="grid gap-4 xl:grid-cols-3">

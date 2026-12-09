@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ShieldCheck, CalendarRange } from 'lucide-react';
 import { useApp } from '../lib/app';
-import { api } from '../lib/api';
+import { api, native } from '../lib/api';
 import { RasdLogo, Button, Field, Input } from '../components/ui';
 import { todayStr, addDays } from '../lib/format';
 
@@ -17,12 +17,12 @@ export default function Setup() {
     if (a.password !== a.confirm) { setErr(t('passwordMismatch')); return; }
     setBusy(true);
     try {
-      const admin = await api('auth:setup', {
+      const r = await api('auth:setup', {
         admin: { full_name: a.full_name, username: a.username, password: a.password },
         settings: { language: lang },
-        cycle: { ...c, work_days: [0, 1, 2, 3, 4], late_grace: 10, early_grace: 10 },
+        cycle: { ...c, work_days: [0, 1, 2, 3, 4], late_grace: 10, early_grace: 10, daily_minutes: 420, overtime_after: 450 },
       });
-      setAdmin(admin); await refreshPublic(); nav('/admin/teachers');
+      setAdmin(r.admin, r.token); await refreshPublic(); nav('/admin/teachers');
     } catch (x) { setErr(errMsg(x)); } finally { setBusy(false); }
   };
   return (
@@ -63,9 +63,30 @@ export default function Setup() {
             </div>
           </div>
         </div>
+        {native() && <ConnectExtra />}
         {err && <div className="mt-5 rounded-xl bg-bad-500/10 p-3 text-sm font-medium text-bad-500">{err}</div>}
         <div className="mt-6 flex justify-end"><Button type="submit" size="lg" loading={busy}>{t('setup_finish')}</Button></div>
       </form>
+    </div>
+  );
+}
+
+function ConnectExtra() {
+  const { t } = useApp();
+  const [open, setOpen] = useState(false);
+  const [url, setUrl] = useState('');
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="mt-6 rounded-2xl border border-dashed border-navy-200 p-4 dark:border-navy-700">
+      <button type="button" className="text-sm font-semibold text-gold-600 hover:underline" onClick={() => setOpen(!open)}>{t('setup_extra')}</button>
+      {open && (
+        <div className="mt-3 flex flex-wrap items-end gap-2">
+          <Field label={t('s_connectHint')} className="min-w-64 flex-1"><Input dir="ltr" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="192.168.1.10" /></Field>
+          <Button type="button" loading={busy} onClick={async () => { setBusy(true); setMsg(''); const r = await native().connect(url); setBusy(false); if (!r.ok) setMsg(t('err_SERVER_UNREACHABLE')); }}>{t('s_connectBtn')}</Button>
+          {msg && <div className="w-full text-sm text-bad-500">{msg}</div>}
+        </div>
+      )}
     </div>
   );
 }

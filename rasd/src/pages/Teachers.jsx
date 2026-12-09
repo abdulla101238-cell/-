@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Users, UserPlus, FileUp, FileDown, Pencil, Trash2, Ban, CheckCircle2, FileSpreadsheet } from 'lucide-react';
-import { useApp } from '../lib/app';
+import { useApp, useLive } from '../lib/app';
+import { pickFile } from '../lib/api';
 import DataTable from '../components/DataTable';
 import { PageHeader, Button, Modal, Field, Input, Textarea, Badge, IconButton, ConfirmDialog, Segmented, Toggle } from '../components/ui';
 
-const empty = { personal_no: '', name: '', school: '', subject: '', group_name: '', phone: '', notes: '', in_cycle: true };
+const empty = { personal_no: '', name: '', school: '', subject: '', phone: '', notes: '', in_cycle: true };
 
 export default function Teachers() {
   const { t, call, toast, lang, pub } = useApp();
@@ -13,13 +14,13 @@ export default function Teachers() {
   const [form, setForm] = useState(null);
   const [confirm, setConfirm] = useState(null);
   const [importOpen, setImportOpen] = useState(false);
-  const [opts, setOpts] = useState({ schools: [], subjects: [], groups: [] });
+  const [opts, setOpts] = useState({ schools: [], subjects: [] });
 
   const load = useCallback(async () => {
     setRows(await call('teachers:list', { active: filter === 'all' ? undefined : filter === 'active' }));
     setOpts(await call('stats:filterOptions'));
   }, [call, filter]);
-  useEffect(() => { load(); }, [load]);
+  useLive(load, [load]);
 
   const save = async () => {
     const { id, ...d } = form;
@@ -33,7 +34,6 @@ export default function Teachers() {
     { key: 'name', label: t('name'), align: 'start', render: (r) => <span className="font-semibold">{r.name}</span> },
     { key: 'school', label: t('school') },
     { key: 'subject', label: t('subject') },
-    { key: 'group_name', label: t('group_name') },
     { key: 'phone', label: t('phone'), defaultHidden: true },
     { key: 'in_cycle', label: t('in_cycle'), value: (r) => (r.in_cycle ? t('yes') : t('no')), render: (r) => (r.in_cycle ? <Badge tone="green">{t('yes')}</Badge> : <Badge tone="gray">{t('no')}</Badge>) },
     { key: 'records', label: t('records'), type: 'number' },
@@ -67,18 +67,16 @@ export default function Teachers() {
       <Modal open={!!form} onClose={() => setForm(null)} title={form && form.id ? t('t_edit') : t('t_add')} icon={UserPlus}
         footer={<><Button variant="ghost" onClick={() => setForm(null)}>{t('cancel')}</Button><Button onClick={save}>{t('save')}</Button></>}>
         {form && (
-          <div className="grid grid-cols-2 gap-3">
-            <Field label={t('personal_no')} required><Input dir="ltr" inputMode="numeric" value={form.personal_no} onChange={(e) => setForm({ ...form, personal_no: e.target.value })} autoFocus /></Field>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Field label={t('personal_no')} required><Input dir="ltr" inputMode="numeric" maxLength={9} placeholder="9 أرقام / 9 digits" value={form.personal_no} onChange={(e) => setForm({ ...form, personal_no: e.target.value })} autoFocus /></Field>
             <Field label={t('name')} required><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
             <Field label={t('school')}><Input list="dl-schools" value={form.school || ''} onChange={(e) => setForm({ ...form, school: e.target.value })} /></Field>
             <Field label={t('subject')}><Input list="dl-subjects" value={form.subject || ''} onChange={(e) => setForm({ ...form, subject: e.target.value })} /></Field>
-            <Field label={t('group_name')}><Input list="dl-groups" value={form.group_name || ''} onChange={(e) => setForm({ ...form, group_name: e.target.value })} /></Field>
-            <Field label={t('phone')}><Input dir="ltr" value={form.phone || ''} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></Field>
+            <Field label={t('phone')} className="col-span-2"><Input dir="ltr" value={form.phone || ''} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></Field>
             <Field label={t('notes')} className="col-span-2"><Textarea value={form.notes || ''} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></Field>
             {pub && pub.currentCycle && <div className="col-span-2"><Toggle label={`${t('in_cycle')}: ${pub.currentCycle.name}`} checked={!!form.in_cycle} onChange={(v) => setForm({ ...form, in_cycle: v })} /></div>}
             <datalist id="dl-schools">{opts.schools.map((x) => <option key={x} value={x} />)}</datalist>
             <datalist id="dl-subjects">{opts.subjects.map((x) => <option key={x} value={x} />)}</datalist>
-            <datalist id="dl-groups">{opts.groups.map((x) => <option key={x} value={x} />)}</datalist>
           </div>
         )}
       </Modal>
@@ -99,13 +97,17 @@ export default function Teachers() {
 }
 
 function ImportModal({ open, onClose, onDone }) {
-  const { t, call, toast, pub } = useApp();
+  const { t, call, toast, pub, lang } = useApp();
   const [data, setData] = useState(null);
   const [mode, setMode] = useState('skip');
   const [addCycle, setAddCycle] = useState(true);
   const [busy, setBusy] = useState(false);
   useEffect(() => { if (open) setData(null); }, [open]);
-  const pick = async () => { const r = await call('teachers:importPick'); if (r) setData(r); };
+  const pick = async () => {
+    const f = await pickFile('.xlsx,.xlsm,.csv');
+    if (!f) return;
+    setData(await call('teachers:importParse', { name: f.name, base64: f.base64 }));
+  };
   const commit = async () => {
     setBusy(true);
     try {
@@ -122,7 +124,7 @@ function ImportModal({ open, onClose, onDone }) {
       </>}>
       <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-dashed border-navy-200 bg-navy-50/50 p-4 dark:border-navy-700 dark:bg-navy-950/40">
         <Button icon={FileUp} onClick={pick}>{t('imp_pick')}</Button>
-        <Button variant="outline" icon={FileDown} onClick={() => call('teachers:template')}>{t('t_template')}</Button>
+        <Button variant="outline" icon={FileDown} onClick={() => call('teachers:template', lang)}>{t('t_template')}</Button>
         <p className="flex-1 text-xs text-navy-500 dark:text-navy-300">{t('imp_hint')}</p>
       </div>
       {data && (
@@ -144,7 +146,7 @@ function ImportModal({ open, onClose, onDone }) {
           <div className="max-h-[45vh] overflow-auto rounded-xl border border-navy-100 dark:border-navy-800">
             <table className="w-full text-sm">
               <thead className="sticky top-0 bg-navy-50 text-xs dark:bg-navy-950">
-                <tr>{['line', 'personal_no', 'name', 'school', 'subject', 'group_name', 'status'].map((k) => <th key={k} className="px-3 py-2">{t(k)}</th>)}</tr>
+                <tr>{['line', 'personal_no', 'name', 'school', 'subject', 'status'].map((k) => <th key={k} className="px-3 py-2">{t(k)}</th>)}</tr>
               </thead>
               <tbody>
                 {data.rows.map((r) => (
@@ -154,7 +156,6 @@ function ImportModal({ open, onClose, onDone }) {
                     <td className="px-3 py-1.5">{r.name}</td>
                     <td className="px-3 py-1.5 text-center">{r.school}</td>
                     <td className="px-3 py-1.5 text-center">{r.subject}</td>
-                    <td className="px-3 py-1.5 text-center">{r.group_name}</td>
                     <td className="px-3 py-1.5 text-center"><Badge tone={tone[r.status] || 'red'}>{t(`st_${r.status}`, { n: r.duplicateOf })}{r.existing ? ` (${r.existing.name})` : ''}</Badge></td>
                   </tr>
                 ))}

@@ -1,17 +1,19 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, dialog, shell, safeStorage, Menu, globalShortcut, nativeTheme } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, safeStorage, Menu, globalShortcut, net } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
 const { Store } = require('./lib/db');
-const { Rasd, AppError } = require('./lib/services');
+const { Rasd } = require('./lib/services');
 const { BackupManager } = require('./lib/backup');
-const { readTeachersFile, writeTemplate, writeReport } = require('./lib/excel');
-const { reportHtml, footerTemplate } = require('./lib/printing');
-const T = require('./lib/time');
+const { createHandlers } = require('./lib/handlers');
+const { createServer } = require('./lib/server');
+const { footerTemplate } = require('./lib/printing');
 
 const isDev = !!process.env.VITE_DEV_SERVER_URL;
+// The data folder keeps its original name (%APPDATA%\\RASD) so existing data survives the rename.
 if (process.env.RASD_DATA_DIR) app.setPath('userData', process.env.RASD_DATA_DIR);
+else app.setPath('userData', path.join(app.getPath('appData'), 'RASD'));
 app.setAppUserModelId('bh.edu.alhidd.rasd');
 
 if (!app.requestSingleInstanceLock()) {
@@ -20,16 +22,32 @@ if (!app.requestSingleInstanceLock()) {
 }
 
 const ctx = {
-  win: null,
-  store: null,
-  svc: null,
-  backups: null,
-  key: null,
-  session: null, // { admin, last }
-  timers: [],
+  win: null, store: null, svc: null, backups: null, key: null, timers: [], http: null, allowQuit: false,
+  device: null, // this computer's own settings (not shared)
 };
 
-/* ───────────────────────── encryption key ───────────────────────── */
+/* ───────────────────────── device (per-computer) configuration ───────────────────────── */
+const deviceFile = () => path.join(app.getPath('userData'), 'device.json');
+const DEVICE_DEFAULTS = { mode: 'server', serverUrl: null, port: 4321, kioskOnStart: false, autoStart: false };
+function loadDevice() {
+  try { return { ...DEVICE_DEFAULTS, ...JSON.parse(fs.readFileSync(deviceFile(), 'utf8')) }; } catch (_) { return { ...DEVICE_DEFAULTS }; }
+}
+function saveDevice(patch) {
+  ctx.device = { ...ctx.device, ...patch };
+  fs.mkdirSync(path.dirname(deviceFile()), { recursive: true });
+  fs.writeFileSync(deviceFile(), JSON.stringify(ctx.device, null, 2));
+  applyAutoStart();
+  return ctx.device;
+}
+function applyAutoStart() {
+  try {
+    if (process.platform === 'win32' || process.platform === 'darwin') {
+      app.setLoginItemSettings({ openAtLogin: !!ctx.device.autoStart });
+    }
+  } catch (_) { /* ignore */ }
+}
+
+/* ───────────────────────── encryption key + database (server mode) ───────────────────────── */
 function loadKey() {
   const file = path.join(app.getPath('userData'), 'rasd.key');
   const canSafe = (() => { try { return safeStorage.isEncryptionAvailable(); } catch (_) { return false; } })();
@@ -45,8 +63,7 @@ function loadKey() {
   fs.writeFileSync(file, content, { mode: 0o600 });
   return key;
 }
-
-function dbFile() { return path.join(app.getPath('userData'), 'data', 'rasd.db'); }
+const dbFile = () => path.join(app.getPath('userData'), 'data', 'rasd.db');
 
 async function openDatabase() {
   ctx.key = loadKey();
@@ -58,76 +75,98 @@ async function openDatabase() {
 async function replaceDatabase(rawBytes, actor, reason) {
   ctx.backups.create('prerestore');
   ctx.store.close();
-  const tmpStore = await Store.fromBytes(rawBytes);
-  tmpStore.file = dbFile();
-  tmpStore.key = ctx.key;
-  tmpStore.persist();
-  ctx.store = tmpStore;
+  const s = await Store.fromBytes(rawBytes);
+  s.file = dbFile();
+  s.key = ctx.key;
+  s.persist();
+  ctx.store = s;
   ctx.svc = new Rasd(ctx.store);
-  ctx.session = null;
   ctx.svc.audit(actor ? { id: null, full_name: actor.full_name } : null, 'backup.restore', 'system', null, null, null, reason);
-  applySystemSettings();
 }
 
-/* ───────────────────────── system integration ───────────────────────── */
-function applySystemSettings() {
-  const s = ctx.svc.getSettings();
-  try {
-    if (process.platform === 'win32' || process.platform === 'darwin') {
-      app.setLoginItemSettings({ openAtLogin: !!s.autoStart, args: s.kioskOnStart ? ['--kiosk'] : [] });
-    }
-  } catch (_) { /* ignore */ }
-  nativeTheme.themeSource = s.theme === 'dark' ? 'dark' : 'light';
-}
-
-function runAutoBackup(force = false) {
+function runAutoBackup() {
   try {
     const s = ctx.svc.getSettings();
     const hours = Number(s.autoBackupHours) || 0;
-    if (!hours && !force) return;
+    if (!hours) return;
     const last = ctx.backups.lastAutoTime();
-    if (force || !last || (Date.now() - last.getTime()) / 3600000 >= hours) {
+    if (!last || (Date.now() - last.getTime()) / 3600000 >= hours) {
       ctx.backups.create('auto');
       ctx.backups.prune(Number(s.backupKeep) || 30);
     }
   } catch (e) { console.error('auto backup failed', e); }
 }
 
-function startTimers() {
-  ctx.timers.push(setInterval(() => { try { ctx.svc.markStaleIncomplete(); } catch (_) { /* ignore */ } }, 60 * 1000));
-  ctx.timers.push(setInterval(() => runAutoBackup(false), 10 * 60 * 1000));
+/** Render HTML to PDF in a hidden window (server machine only). */
+async function renderPdf(html, { landscape, footer, rtl }) {
+  const w = new BrowserWindow({ show: false, webPreferences: { sandbox: true, contextIsolation: true, javascript: false } });
+  const tmp = path.join(app.getPath('temp'), `rasd-report-${Date.now()}-${Math.random().toString(16).slice(2)}.html`);
+  fs.writeFileSync(tmp, html, 'utf8');
+  try {
+    await w.loadFile(tmp);
+    return await w.webContents.printToPDF({
+      pageSize: 'A4', landscape: !!landscape, printBackground: true, displayHeaderFooter: true,
+      headerTemplate: '<div></div>', footerTemplate: footerTemplate(footer || '', rtl),
+      margins: { top: 0.4, bottom: 0.6, left: 0.35, right: 0.35 },
+    });
+  } finally { w.destroy(); fs.rmSync(tmp, { force: true }); }
+}
+
+async function startServer() {
+  await openDatabase();
+  ctx.svc.markStaleIncomplete();
+  const letterheadPath = path.join(__dirname, 'assets', 'letterhead.jpg');
+  const letterhead = `data:image/jpeg;base64,${fs.readFileSync(letterheadPath).toString('base64')}`;
+  const hctx = {
+    get svc() { return ctx.svc; }, get backups() { return ctx.backups; },
+    port: ctx.device.port, dataDir: app.getPath('userData'), renderPdf, replaceDatabase,
+    letterhead: () => letterhead, clientCount: () => (ctx.http ? ctx.http.clientCount() : 0),
+  };
+  const handlers = createHandlers(hctx);
+  handlers.__svc = () => ctx.svc;
+  ctx.http = createServer({
+    handlers,
+    distDir: path.join(__dirname, '..', 'dist'),
+    fontsDir: path.join(__dirname, 'assets', 'fonts'),
+    letterheadPath,
+    onError: (e) => console.error(e),
+  });
+  await ctx.http.listen(ctx.device.port);
+  runAutoBackup();
+  ctx.timers.push(setInterval(() => {
+    try { if (ctx.svc.markStaleIncomplete()) ctx.http.broadcast('auto'); } catch (_) { /* ignore */ }
+  }, 60 * 1000));
+  ctx.timers.push(setInterval(runAutoBackup, 10 * 60 * 1000));
 }
 
 /* ───────────────────────── window ───────────────────────── */
+function appUrl() {
+  if (ctx.device.mode === 'client' && ctx.device.serverUrl) return ctx.device.serverUrl.replace(/\/$/, '') + '/';
+  if (isDev) return process.env.VITE_DEV_SERVER_URL;
+  return `http://127.0.0.1:${ctx.device.port}/`;
+}
+
 function createWindow() {
-  const s = ctx.svc.getSettings();
-  const kiosk = s.kioskOnStart || process.argv.includes('--kiosk');
+  const kiosk = ctx.device.kioskOnStart || process.argv.includes('--kiosk');
   ctx.win = new BrowserWindow({
-    width: 1366,
-    height: 860,
-    minWidth: 1024,
-    minHeight: 680,
-    show: false,
-    backgroundColor: s.theme === 'dark' ? '#0b1626' : '#f6f4ef',
-    title: 'RASD | رصد',
-    icon: path.join(__dirname, 'assets', 'icon.png'),
-    autoHideMenuBar: true,
-    kiosk,
+    width: 1366, height: 860, minWidth: 1024, minHeight: 680, show: false,
+    backgroundColor: '#0e1e31', title: 'كنترول الحد | Al Hidd Control',
+    icon: path.join(__dirname, 'assets', 'icon.png'), autoHideMenuBar: true, kiosk,
     webPreferences: {
-      preload: path.join(__dirname, 'preload.js'),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true,
-      spellcheck: false,
-      devTools: isDev,
+      preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false,
+      sandbox: true, spellcheck: false, devTools: isDev,
     },
   });
   Menu.setApplicationMenu(null);
+  const base = appUrl();
+  const origin = new URL(base).origin;
   ctx.win.once('ready-to-show', () => { ctx.win.show(); if (!kiosk) ctx.win.maximize(); });
   ctx.win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   ctx.win.webContents.on('will-navigate', (e, url) => {
-    const allowed = isDev ? url.startsWith(process.env.VITE_DEV_SERVER_URL) : url.startsWith('file://');
-    if (!allowed) e.preventDefault();
+    if (!url.startsWith(origin) && !url.startsWith('file://')) e.preventDefault();
+  });
+  ctx.win.webContents.on('did-fail-load', (e, code, desc, url, isMain) => {
+    if (isMain && code !== -3) ctx.win.loadFile(path.join(__dirname, 'offline.html'), { query: { url: base } });
   });
   ctx.win.on('close', (e) => {
     if (ctx.win.isKiosk() && !ctx.allowQuit) {
@@ -135,237 +174,39 @@ function createWindow() {
       ctx.win.webContents.send('kiosk:exit-request');
     }
   });
-  if (isDev) ctx.win.loadURL(process.env.VITE_DEV_SERVER_URL);
-  else ctx.win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
+  ctx.win.loadURL(base);
 }
 
-/* ───────────────────────── IPC helpers ───────────────────────── */
-function wrap(fn) {
-  return async (event, ...args) => {
-    try {
-      const data = await fn(event, ...args);
-      return { ok: true, data };
-    } catch (e) {
-      if (!(e instanceof AppError) && !e.code) console.error(e);
-      return { ok: false, code: e.code || 'UNEXPECTED_ERROR', data: e.data || {}, message: e.message };
-    }
-  };
-}
-
-function requireAdmin() {
-  const s = ctx.session;
-  if (!s) throw new AppError('AUTH_REQUIRED');
-  const idleMin = Number(ctx.svc.getSettings().adminIdleMin) || 15;
-  if (Date.now() - s.last > idleMin * 60000) { ctx.session = null; throw new AppError('SESSION_EXPIRED'); }
-  s.last = Date.now();
-  return s.admin;
-}
-
-function pub(channel, fn) { ipcMain.handle(channel, wrap(fn)); }
-function adm(channel, fn) { ipcMain.handle(channel, wrap((e, ...args) => fn(requireAdmin(), ...args))); }
-
-async function saveDialog(defaultName, filters) {
-  if (process.env.RASD_TEST_SAVE_DIR) return path.join(process.env.RASD_TEST_SAVE_DIR, defaultName);
-  const r = await dialog.showSaveDialog(ctx.win, { defaultPath: path.join(app.getPath('documents'), defaultName), filters });
-  return r.canceled ? null : r.filePath;
-}
-
-function reportWindow(report) {
-  const w = new BrowserWindow({ show: false, webPreferences: { sandbox: true, contextIsolation: true, javascript: false } });
-  const tmp = path.join(app.getPath('temp'), `rasd-report-${Date.now()}.html`);
-  fs.writeFileSync(tmp, reportHtml(report), 'utf8');
-  return { w, tmp, ready: w.loadFile(tmp) };
-}
-
-function decorateReport(report) {
-  const s = ctx.svc.getSettings();
-  const en = report.rtl === false;
-  return {
-    ...report,
-    org1: en ? s.ministryNameEn : s.ministryName,
-    org2: en ? s.schoolNameEn : s.schoolName,
-    org3: en ? s.committeeNameEn : s.committeeName,
-    logoStart: s.ministryLogo,
-    logoEnd: s.schoolLogo,
-    landscape: report.landscape ?? report.columns.length > 7,
-  };
-}
-
-/* ───────────────────────── IPC: public (kiosk) ───────────────────────── */
-function registerIpc() {
-  pub('app:info', () => ({ version: app.getVersion(), platform: process.platform, isDev, dataDir: app.getPath('userData') }));
-  pub('settings:public', () => ctx.svc.getPublicSettings());
-  pub('kiosk:lookup', (e, no) => ctx.svc.kioskLookup(no));
-  pub('kiosk:checkIn', (e, no) => ctx.svc.checkIn(no));
-  pub('kiosk:checkOut', (e, no) => ctx.svc.checkOut(no));
-  pub('kiosk:state', () => ({ kiosk: ctx.win ? ctx.win.isKiosk() : false }));
-  pub('kiosk:exit', (e, { username, password }) => {
-    if (!ctx.svc.verifyAnyAdmin(username, password)) throw new AppError('INVALID_LOGIN');
-    ctx.win.setKiosk(false);
-    return true;
+/* ───────────────────────── native bridge (this window only) ───────────────────────── */
+function registerNative() {
+  ipcMain.handle('native:getKiosk', () => ctx.win.isKiosk());
+  ipcMain.handle('native:setKiosk', (e, on) => { ctx.win.setKiosk(!!on); return ctx.win.isKiosk(); });
+  ipcMain.handle('native:quit', () => { ctx.allowQuit = true; app.quit(); return true; });
+  ipcMain.handle('native:getDevice', () => ({ ...ctx.device, isServer: ctx.device.mode !== 'client' }));
+  ipcMain.handle('native:setDevice', (e, patch) => {
+    const allowed = {};
+    for (const k of ['kioskOnStart', 'autoStart']) if (k in (patch || {})) allowed[k] = !!patch[k];
+    return saveDevice(allowed);
   });
-  pub('app:quit', (e, { username, password }) => {
-    if (ctx.win.isKiosk() && !ctx.svc.verifyAnyAdmin(username, password)) throw new AppError('INVALID_LOGIN');
-    ctx.allowQuit = true;
-    app.quit();
-    return true;
+  ipcMain.handle('native:connect', async (e, rawUrl) => {
+    let url = String(rawUrl || '').trim();
+    if (!/^https?:\/\//i.test(url)) url = `http://${url}`;
+    const u = new URL(url);
+    if (!u.port) u.port = '4321';
+    const target = u.origin;
+    const r = await net.fetch(`${target}/api/ping`).then((x) => x.json()).catch(() => null);
+    if (!r || r.app !== 'RASD') return { ok: false, code: 'SERVER_UNREACHABLE' };
+    saveDevice({ mode: 'client', serverUrl: target });
+    setTimeout(() => { ctx.allowQuit = true; app.relaunch(); app.exit(0); }, 300);
+    return { ok: true };
   });
-
-  pub('auth:setup', (e, data) => {
-    if (ctx.svc.hasAdmins()) throw new AppError('ALREADY_SETUP');
-    const admin = ctx.svc.createAdmin(data.admin);
-    if (data.settings) ctx.svc.setSettings(data.settings, admin);
-    if (data.cycle && data.cycle.name) ctx.svc.createCycle({ ...data.cycle, make_current: true }, admin);
-    ctx.session = { admin, last: Date.now() };
-    applySystemSettings();
-    return admin;
+  ipcMain.handle('native:disconnect', () => {
+    saveDevice({ mode: 'server', serverUrl: null });
+    setTimeout(() => { ctx.allowQuit = true; app.relaunch(); app.exit(0); }, 300);
+    return { ok: true };
   });
-  pub('auth:login', (e, { username, password }) => {
-    const admin = ctx.svc.login(username, password);
-    ctx.session = { admin, last: Date.now() };
-    return admin;
-  });
-  pub('auth:logout', () => {
-    if (ctx.session) ctx.svc.audit(ctx.session.admin, 'admin.logout', 'admin', ctx.session.admin.id, null, null, null);
-    ctx.session = null;
-    return true;
-  });
-  pub('auth:session', () => {
-    try { return requireAdmin(); } catch (_) { return null; }
-  });
-
-  /* ───────────────────────── IPC: admin ───────────────────────── */
-  adm('auth:changePassword', (a, { oldPassword, newPassword }) => ctx.svc.changeOwnPassword(a, oldPassword, newPassword));
-  adm('admins:list', () => ctx.svc.listAdmins());
-  adm('admins:create', (a, d) => ctx.svc.createAdmin(d, a));
-  adm('admins:update', (a, id, d) => ctx.svc.updateAdmin(id, d, a));
-
-  adm('settings:get', () => ctx.svc.getSettings());
-  adm('settings:set', (a, patch) => { const r = ctx.svc.setSettings(patch, a); applySystemSettings(); return r; });
-  adm('settings:pickLogo', async () => {
-    const r = await dialog.showOpenDialog(ctx.win, { properties: ['openFile'], filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'svg', 'webp'] }] });
-    if (r.canceled || !r.filePaths[0]) return null;
-    const f = r.filePaths[0];
-    const st = fs.statSync(f);
-    if (st.size > 2 * 1024 * 1024) throw new AppError('FILE_TOO_LARGE');
-    const ext = path.extname(f).slice(1).toLowerCase();
-    const mime = ext === 'svg' ? 'image/svg+xml' : ext === 'jpg' ? 'image/jpeg' : `image/${ext}`;
-    return `data:${mime};base64,${fs.readFileSync(f).toString('base64')}`;
-  });
-
-  adm('kiosk:set', (a, on) => { ctx.win.setKiosk(!!on); return ctx.win.isKiosk(); });
-
-  adm('cycles:list', () => ctx.svc.listCycles());
-  adm('cycles:get', (a, id) => ({ ...ctx.svc.getCycle(id), participantIds: ctx.svc.cycleParticipantIds(id) }));
-  adm('cycles:create', (a, d) => ctx.svc.createCycle(d, a));
-  adm('cycles:update', (a, id, d) => ctx.svc.updateCycle(id, d, a));
-  adm('cycles:setCurrent', (a, id) => ctx.svc.setCurrentCycle(id, a));
-  adm('cycles:archive', (a, id, archived) => ctx.svc.archiveCycle(id, archived, a));
-  adm('cycles:delete', (a, id, reason) => ctx.svc.deleteCycle(id, reason, a));
-  adm('cycles:setParticipants', (a, id, ids) => ctx.svc.setParticipants(id, ids, a));
-
-  adm('teachers:list', (a, q) => ctx.svc.listTeachers(q || {}));
-  adm('teachers:create', (a, d, opts) => ctx.svc.createTeacher(d, a, opts));
-  adm('teachers:update', (a, id, d) => ctx.svc.updateTeacher(id, d, a));
-  adm('teachers:setActive', (a, id, active, reason) => ctx.svc.setTeacherActive(id, active, reason, a));
-  adm('teachers:delete', (a, id, reason) => ctx.svc.deleteTeacher(id, reason, a));
-  adm('teachers:template', async (a, lang) => {
-    const f = await saveDialog(lang === 'en' ? 'RASD-teachers-template.xlsx' : 'نموذج-بيانات-المعلمين.xlsx', [{ name: 'Excel', extensions: ['xlsx'] }]);
-    if (!f) return null;
-    await writeTemplate(f, lang);
-    if (!process.env.RASD_TEST_SAVE_DIR) shell.showItemInFolder(f);
-    return f;
-  });
-  adm('teachers:importPick', async () => {
-    const r = await dialog.showOpenDialog(ctx.win, { properties: ['openFile'], filters: [{ name: 'Excel / CSV', extensions: ['xlsx', 'xlsm', 'csv'] }] });
-    if (r.canceled || !r.filePaths[0]) return null;
-    const rows = await readTeachersFile(r.filePaths[0]);
-    return { file: path.basename(r.filePaths[0]), ...ctx.svc.previewImport(rows), raw: rows };
-  });
-  adm('teachers:importCommit', (a, rows, opts) => ctx.svc.commitImport(rows, opts, a));
-
-  adm('attendance:list', (a, q) => ctx.svc.listAttendance(q || {}));
-  adm('attendance:add', (a, d, reason) => ctx.svc.addRecord(d, reason, a));
-  adm('attendance:update', (a, id, d, reason) => ctx.svc.updateRecord(id, d, reason, a));
-  adm('attendance:delete', (a, id, reason) => ctx.svc.deleteRecord(id, reason, a));
-  adm('attendance:bulkClose', (a, d, reason) => ctx.svc.bulkClose(d, reason, a));
-  adm('attendance:presentNow', () => ctx.svc.presentNow());
-  adm('kioskEvents:list', (a, q) => ctx.svc.listKioskEvents(q || {}));
-  adm('kioskEvents:resolve', (a, ids) => ctx.svc.resolveKioskEvents(ids));
-
-  adm('stats:dashboard', (a, q) => ctx.svc.dashboard(q || {}));
-  adm('stats:daily', (a, q) => { const r = ctx.svc.dailySummary(q || {}); return { cycle: r.cycle, rows: r.rows, workdays: r.workdays, from: r.from, to: r.to }; });
-  adm('stats:totals', (a, q) => { const r = ctx.svc.teacherTotals(q || {}); return { cycle: r.cycle, rows: r.totals, workdays: r.workdays, from: r.from, to: r.to }; });
-  adm('stats:groups', (a, by, q) => ctx.svc.groupTotals(by, q || {}));
-  adm('stats:filterOptions', (a, cycleId) => ctx.svc.filterOptions(cycleId));
-
-  adm('audit:list', (a, q) => ctx.svc.listAudit(q || {}));
-
-  adm('export:excel', async (a, report) => {
-    const f = await saveDialog(`${report.fileName || 'RASD-report'}.xlsx`, [{ name: 'Excel', extensions: ['xlsx'] }]);
-    if (!f) return null;
-    const s = ctx.svc.getSettings();
-    await writeReport(f, { ...report, org: report.rtl === false ? `${s.schoolNameEn} — ${s.committeeNameEn}` : `${s.schoolName} — ${s.committeeName}` });
-    ctx.svc.audit(a, 'report.export_excel', 'report', null, null, { title: report.title }, null);
-    if (!process.env.RASD_TEST_SAVE_DIR) shell.showItemInFolder(f);
-    return f;
-  });
-  adm('export:pdf', async (a, report) => {
-    const f = await saveDialog(`${report.fileName || 'RASD-report'}.pdf`, [{ name: 'PDF', extensions: ['pdf'] }]);
-    if (!f) return null;
-    const rep = decorateReport(report);
-    const { w, tmp, ready } = reportWindow(rep);
-    try {
-      await ready;
-      const pdf = await w.webContents.printToPDF({
-        pageSize: 'A4', landscape: rep.landscape, printBackground: true, displayHeaderFooter: true,
-        headerTemplate: '<div></div>', footerTemplate: footerTemplate(`${rep.org2} — ${T.nowStr()}`, rep.rtl !== false),
-        margins: { top: 0.4, bottom: 0.6, left: 0.35, right: 0.35 },
-      });
-      fs.writeFileSync(f, pdf);
-    } finally { w.destroy(); fs.rmSync(tmp, { force: true }); }
-    ctx.svc.audit(a, 'report.export_pdf', 'report', null, null, { title: report.title }, null);
-    if (!process.env.RASD_TEST_SAVE_DIR) shell.openPath(f);
-    return f;
-  });
-  adm('export:print', async (a, report) => {
-    const rep = decorateReport(report);
-    const { w, tmp, ready } = reportWindow(rep);
-    await ready;
-    return new Promise((resolve) => {
-      w.webContents.print({ silent: false, printBackground: true, landscape: rep.landscape }, (success, reason) => {
-        w.destroy(); fs.rmSync(tmp, { force: true });
-        resolve({ success, reason });
-      });
-    });
-  });
-
-  adm('backup:list', () => ({ list: ctx.backups.list(), dir: ctx.backups.dir }));
-  adm('backup:create', (a) => { const r = ctx.backups.create('manual'); ctx.svc.audit(a, 'backup.create', 'system', null, null, r, null); return r; });
-  adm('backup:openFolder', () => { shell.openPath(ctx.backups.dir); return true; });
-  adm('backup:restoreLocal', async (a, name, password) => {
-    if (!ctx.svc.verifyAdminPassword(a.id, password)) throw new AppError('WRONG_PASSWORD');
-    const raw = await ctx.backups.readLocal(name);
-    await replaceDatabase(raw, a, `restore ${name}`);
-    return true;
-  });
-  adm('backup:exportPortable', async (a, password) => {
-    const d = T.today().replace(/-/g, '');
-    const f = await saveDialog(`RASD-backup-${d}.rasd`, [{ name: 'RASD Backup', extensions: ['rasd'] }]);
-    if (!f) return null;
-    ctx.backups.exportPortable(f, password);
-    ctx.svc.audit(a, 'backup.export', 'system', null, null, { file: path.basename(f) }, null);
-    if (!process.env.RASD_TEST_SAVE_DIR) shell.showItemInFolder(f);
-    return f;
-  });
-  adm('backup:importPortable', async (a, password, adminPassword) => {
-    if (!ctx.svc.verifyAdminPassword(a.id, adminPassword)) throw new AppError('WRONG_PASSWORD');
-    const r = await dialog.showOpenDialog(ctx.win, { properties: ['openFile'], filters: [{ name: 'RASD Backup', extensions: ['rasd', 'rbk', 'db'] }] });
-    if (r.canceled || !r.filePaths[0]) return null;
-    const raw = await ctx.backups.readPortable(r.filePaths[0], password);
-    await replaceDatabase(raw, a, `import ${path.basename(r.filePaths[0])}`);
-    return true;
-  });
+  ipcMain.handle('native:retry', () => { ctx.win.loadURL(appUrl()); return true; });
+  ipcMain.handle('native:openDataFolder', () => { shell.openPath(app.getPath('userData')); return true; });
 }
 
 /* ───────────────────────── lifecycle ───────────────────────── */
@@ -373,21 +214,32 @@ app.on('second-instance', () => {
   if (ctx.win) { if (ctx.win.isMinimized()) ctx.win.restore(); ctx.win.focus(); }
 });
 
+// Downloads (exported reports, templates, backups): ask where to save.
+app.on('session-created', (session) => {
+  session.on('will-download', (event, item) => {
+    item.setSaveDialogOptions({ defaultPath: path.join(app.getPath('documents'), item.getFilename()) });
+    if (process.env.RASD_TEST_SAVE_DIR) item.setSavePath(path.join(process.env.RASD_TEST_SAVE_DIR, item.getFilename()));
+    item.once('done', (e, state) => { if (state === 'completed' && !process.env.RASD_TEST_SAVE_DIR) shell.showItemInFolder(item.getSavePath()); });
+  });
+});
+
 app.whenReady().then(async () => {
-  try {
-    await openDatabase();
-  } catch (e) {
-    dialog.showErrorBox('RASD', `تعذر فتح قاعدة البيانات\nCould not open the database.\n\n${e.message}`);
-    app.exit(1);
-    return;
+  ctx.device = loadDevice();
+  applyAutoStart();
+  registerNative();
+  if (ctx.device.mode !== 'client') {
+    try {
+      await startServer();
+    } catch (e) {
+      const portBusy = e && e.code === 'EADDRINUSE';
+      dialog.showErrorBox('كنترول الحد', portBusy
+        ? `المنفذ ${ctx.device.port} مستخدم من برنامج آخر.\nPort ${ctx.device.port} is already in use.`
+        : `تعذر تشغيل قاعدة البيانات\nCould not start the database.\n\n${e.message}`);
+      app.exit(1);
+      return;
+    }
   }
-  ctx.svc.markStaleIncomplete();
-  registerIpc();
-  applySystemSettings();
-  runAutoBackup(false);
-  startTimers();
   createWindow();
-  // Ctrl+Shift+Q: request to exit kiosk mode (asks for admin credentials in the UI)
   globalShortcut.register('CommandOrControl+Shift+Q', () => { if (ctx.win) ctx.win.webContents.send('kiosk:exit-request'); });
 });
 

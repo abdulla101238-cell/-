@@ -11,10 +11,8 @@ import Attendance from './pages/Attendance';
 import PresentNow from './pages/PresentNow';
 import Cycles from './pages/Cycles';
 import Reports from './pages/Reports';
-import Audit from './pages/Audit';
 import Backup from './pages/Backup';
 import Settings from './pages/Settings';
-import Alerts from './pages/Alerts';
 
 function Guard({ children }) {
   const { admin } = useApp();
@@ -38,8 +36,6 @@ function Root() {
         <Route path="present" element={<PresentNow />} />
         <Route path="cycles" element={<Cycles />} />
         <Route path="reports" element={<Reports />} />
-        <Route path="alerts" element={<Alerts />} />
-        <Route path="audit" element={<Audit />} />
         <Route path="backup" element={<Backup />} />
         <Route path="settings" element={<Settings />} />
       </Route>

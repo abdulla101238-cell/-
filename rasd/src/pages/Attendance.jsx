@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ClipboardList, Plus, Pencil, Trash2, Clock4, AlertTriangle } from 'lucide-react';
-import { useApp } from '../lib/app';
+import { useApp, useLive } from '../lib/app';
 import DataTable from '../components/DataTable';
 import { PageHeader, Button, Modal, Field, Input, Textarea, Select, Badge, IconButton, ConfirmDialog } from '../components/ui';
 import { todayStr, addDays, hm, dur, fmtDate } from '../lib/format';
@@ -25,7 +25,7 @@ export default function Attendance() {
     setRows(await call('attendance:list', { from: f.from || undefined, to: f.to || undefined, status: f.status || undefined, cycleId: f.cycleId || undefined }));
     setSel(new Set());
   }, [call, f]);
-  useEffect(() => { load(); }, [load]);
+  useLive(load, [load]);
   useEffect(() => { (async () => { setCycles(await call('cycles:list')); setTeachers((await call('stats:filterOptions')).teachers); })(); }, [call]);
 
   const columns = useMemo(() => [
@@ -35,7 +35,6 @@ export default function Attendance() {
     { key: 'name', label: t('teacher'), align: 'start', render: (r) => <span className="font-semibold">{r.name}</span> },
     { key: 'subject', label: t('subject') },
     { key: 'school', label: t('school'), defaultHidden: true },
-    { key: 'group_name', label: t('group_name'), defaultHidden: true },
     { key: 'check_in', label: t('check_in'), value: (r) => hm(r.check_in), render: (r) => <span className="font-semibold tabular-nums text-ok-600 dark:text-emerald-300">{hm(r.check_in)}</span> },
     { key: 'check_out', label: t('check_out'), value: (r) => hm(r.check_out), render: (r) => <span className="font-semibold tabular-nums text-bad-500">{hm(r.check_out)}</span> },
     { key: 'minutes', label: t('duration'), value: (r) => r.minutes, exportValue: (r) => (r.minutes == null ? '' : dur(r.minutes)), render: (r) => <span className="tabular-nums">{r.minutes == null ? '—' : dur(r.minutes)}</span> },

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the Windows installer (release/RASD-Setup-<version>.exe).
+# Builds the Windows installer (release/AlHiddControl-Setup-<version>.exe).
 # 1) builds the renderer, 2) packages the Windows app with electron-builder (dir target, no Wine needed),
 # 3) compiles installer/rasd.nsi with makensis.
 set -euo pipefail
@@ -15,4 +15,4 @@ if [ -z "$MAKENSIS" ]; then
   MAKENSIS="$NSIS_DIR/linux/makensis"
 fi
 "$MAKENSIS" -V2 -DVERSION="$VERSION" installer/rasd.nsi
-ls -la release/RASD-Setup-*.exe
+ls -la release/AlHiddControl-Setup-*.exe

@@ -1,8 +1,8 @@
 {
   "name": "rasd",
-  "productName": "RASD",
-  "version": "1.0.0",
-  "description": "رصد - نظام إدارة الحضور والانصراف للجنة التصحيح المركزي",
+  "productName": "AlHiddControl",
+  "version": "1.1.0",
+  "description": "كنترول الحد - نظام إدارة الحضور والانصراف للجنة التصحيح المركزي",
   "main": "electron/main.js",
   "author": "Al Hidd Secondary Girls School",
   "license": "UNLICENSED",
@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "exceljs": "^4.4.0",
+    "qrcode": "^1.5.4",
     "sql.js": "^1.17.0"
   },
   "devDependencies": {
@@ -39,7 +40,7 @@
   },
   "build": {
     "appId": "bh.edu.alhidd.rasd",
-    "productName": "RASD",
+    "productName": "AlHiddControl",
     "copyright": "Al Hidd Secondary Girls School",
     "directories": {
       "output": "release",
@@ -62,8 +63,8 @@
         }
       ],
       "icon": "build/icon.png",
-      "artifactName": "RASD-Setup-${version}.${ext}",
-      "executableName": "RASD"
+      "artifactName": "AlHiddControl-Setup-${version}.${ext}",
+      "executableName": "AlHiddControl"
     },
     "nsis": {
       "oneClick": false,
@@ -71,7 +72,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": "always",
       "createStartMenuShortcut": true,
-      "shortcutName": "RASD - رصد",
+      "shortcutName": "كنترول الحد",
       "deleteAppDataOnUninstall": false,
       "runAfterFinish": true,
       "installerIcon": "build/icon.ico",
