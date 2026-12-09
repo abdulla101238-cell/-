@@ -44,6 +44,10 @@ export default function Kiosk() {
   const sound = pub ? pub.sound !== false : true;
 
   useEffect(() => { refreshPublic(); const i = setInterval(refreshPublic, 60000); return () => clearInterval(i); }, [refreshPublic]);
+  // The kiosk is used by teachers: opening it always ends any admin session.
+  useEffect(() => {
+    if (app.admin) { api('auth:logout').catch(() => {}); app.setAdmin(null); }
+  }, [app.admin, app.setAdmin]);
   useEffect(() => { setLang(app.lang); }, [app.lang]);
   useEffect(() => {
     document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
