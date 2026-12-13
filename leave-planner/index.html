@@ -169,9 +169,6 @@
   <!-- 3. text -->
   <section class="card">
     <div class="step"><i>3</i>انسخ الطلب وأرسله</div>
-    <div class="field"><label for="empName">اسمك</label><input id="empName" autocomplete="name" placeholder="اكتب اسمك"></div>
-    <div class="field"><label for="empNo">الرقم الوظيفي (اختياري)</label><input id="empNo" inputmode="numeric"></div>
-    <div class="field"><label for="mgrEmail">بريد الإدارة (اختياري)</label><input id="mgrEmail" type="email" dir="ltr" placeholder="name@example.com"></div>
     <textarea id="out" readonly></textarea>
     <button class="big primary" id="copyBtn">📋 نسخ النص</button>
     <button class="big light" id="mailBtn">✉️ إرسال بالبريد</button>
@@ -425,7 +422,7 @@
   }
 
   function renderText(){
-    const L = sorted(), showH = S.showHijri==="1", e = S.emp;
+    const L = sorted(), showH = S.showHijri==="1";
     const fmt = dt => `${dayName(dt)} ${gStr(dt)}${showH ? ` (${hStr(dt)})` : ""}`;
     const out = ["السادة / الإدارة المحترمين،","تحية طيبة وبعد،",""];
     let total = 0;
@@ -446,8 +443,6 @@
       out.push(`تاريخ العودة للدوام: ${fmt(r)}.`);
     }
     out.push("","وتفضلوا بقبول فائق الاحترام والتقدير،","");
-    if (e.name) out.push(e.name);
-    if (e.no) out.push(`الرقم الوظيفي: ${e.no}`);
     out.push("قسم الخدمات الاجتماعية — المستشفيات الحكومية");
     $("out").value = out.join("\n");
   }
@@ -502,10 +497,6 @@
   grid.addEventListener("touchstart", e => sx = e.touches[0].clientX, {passive:true});
   grid.addEventListener("touchend", e => { if (sx===null) return; const dx = e.changedTouches[0].clientX - sx; sx=null; if (Math.abs(dx)>60) go(dx>0 ? 1 : -1); });
 
-  [["empName","name"],["empNo","no"],["mgrEmail","mail"]].forEach(([id,f])=>{
-    $(id).value = S.emp[f]||"";
-    $(id).addEventListener("input", e => { S.emp[f] = e.target.value.trim(); save(); renderText(); });
-  });
 
   $("copyBtn").onclick = async () => {
     const txt = $("out").value;
@@ -513,8 +504,8 @@
     toast("✓ تم نسخ النص");
   };
   $("mailBtn").onclick = () => {
-    const subj = "طلب إجازة" + (S.emp.name ? " - " + S.emp.name : "");
-    location.href = `mailto:${encodeURIComponent(S.emp.mail||"")}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent($("out").value)}`;
+    const subj = "طلب إجازة";
+    location.href = `mailto:?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent($("out").value)}`;
   };
 
   // settings
