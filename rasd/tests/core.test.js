@@ -114,6 +114,19 @@ test('overtime after 7.5 hours, sessions and wipe', async () => {
   app.endSession(token);
   assert.throws(() => app.sessionAdmin(token), /AUTH_REQUIRED/);
 
+  // login duration: stays valid until the configured number of hours has passed, even while active
+  app.setSettings({ adminSessionHours: 2 }, admin);
+  setTime(8, 9, 0);
+  const t2 = app.createSession(admin.id);
+  setTime(8, 10, 30); assert.equal(app.sessionAdmin(t2).id, admin.id);
+  setTime(8, 10, 59); assert.equal(app.sessionAdmin(t2).id, admin.id);
+  setTime(8, 11, 1); assert.throws(() => app.sessionAdmin(t2), /SESSION_EXPIRED/);
+  const t3 = app.createSession(admin.id);
+  setTime(8, 20, 0); assert.throws(() => app.sessionAdmin(t3), /SESSION_EXPIRED/);
+  app.setSettings({ adminSessionHours: 0 }, admin);
+  const t4 = app.createSession(admin.id);
+  setTime(20, 9, 0); assert.equal(app.sessionAdmin(t4).id, admin.id); // 0 = until logout
+
   assert.throws(() => app.wipeAll(admin, 'bad'), /WRONG_PASSWORD/);
   app.wipeAll(admin, 'secret123');
   assert.equal(app.listTeachers().length, 0);

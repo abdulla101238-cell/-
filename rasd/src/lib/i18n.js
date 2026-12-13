@@ -28,6 +28,12 @@ const D = {
   s_desktop: ['التثبيت على سطح المكتب', 'Install on desktop'],
   s_desktopHint: ['افتح الرابط في Chrome أو Edge، ثم اضغط زر التثبيت في شريط العنوان (أو القائمة ⋮ ← تثبيت كنترول الحد)، فيظهر البرنامج على سطح المكتب ويفتح في نافذة مستقلة.', 'Open the link in Chrome or Edge and click the install button in the address bar (or menu ⋮ → Install).'],
   s_idleHint: ['0 = عدم تسجيل الخروج تلقائياً', '0 = never log out automatically'],
+  s_session: ['مدة بقاء تسجيل دخول الإدارة', 'Admin login duration'],
+  s_sessionHint: ['بعد انتهاء المدة يُطلب من المسؤول تسجيل الدخول مرة أخرى. تُطبَّق على جميع الأجهزة.', 'After this time the administrator must log in again. Applies on every device.'],
+  s_idleSel: ['تسجيل الخروج عند عدم النشاط', 'Log out when inactive'],
+  dur_never: ['بدون انتهاء (حتى تسجيل الخروج)', 'Never (until logout)'], dur_off: ['لا', 'Off'],
+  dur_min: ['{n} دقيقة', '{n} minutes'], dur_hour: ['ساعة واحدة', '1 hour'], dur_2h: ['ساعتان', '2 hours'], dur_hours: ['{n} ساعات', '{n} hours'], dur_hours11: ['{n} ساعة', '{n} hours'],
+  dur_day: ['يوم واحد', '1 day'], dur_days: ['{n} أيام', '{n} days'], dur_week: ['أسبوع', '1 week'], dur_weeks: ['أسبوعان', '2 weeks'], dur_month: ['شهر', '1 month'],
 
   // general
   appName: ['كنترول الحد', 'Al Hidd Control'],
@@ -85,7 +91,7 @@ const D = {
   err_TOO_SOON: ['تم تسجيل عملية قبل لحظات، يرجى الانتظار قليلاً', 'An action was just recorded. Please wait a moment'],
   err_NO_ACTIVE_CYCLE: ['لم تُضبط أوقات الدوام بعد', 'Working hours are not set yet'],
   err_INVALID_LOGIN: ['اسم المستخدم أو كلمة المرور غير صحيحة', 'Invalid username or password'],
-  err_AUTH_REQUIRED: ['يرجى تسجيل الدخول', 'Please log in'], err_SESSION_EXPIRED: ['انتهت الجلسة بسبب عدم النشاط، يرجى تسجيل الدخول مجدداً', 'Session expired. Please log in again'],
+  err_AUTH_REQUIRED: ['يرجى تسجيل الدخول', 'Please log in'], err_SESSION_EXPIRED: ['انتهت مدة تسجيل الدخول، يرجى تسجيل الدخول مجدداً', 'Your session has ended. Please log in again'],
   err_DUPLICATE_ID: ['الرقم الشخصي {personal_no} مسجل مسبقاً', 'Personal number {personal_no} already exists'],
   err_NAME_REQUIRED: ['الاسم مطلوب', 'Name is required'], err_REQUIRED_FIELDS: ['يرجى تعبئة الحقول المطلوبة', 'Please fill the required fields'],
   err_REASON_REQUIRED: ['يجب كتابة سبب الإجراء', 'A reason is required'], err_INVALID_TIME_RANGE: ['وقت الانصراف يجب أن يكون بعد وقت الحضور وفي نفس اليوم', 'Check-out must be after check-in on the same day'],

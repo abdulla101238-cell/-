@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Settings as Cog, Image, Monitor, SlidersHorizontal, Cpu, ShieldCheck, Users, Save, Plus, KeyRound, FileText, Wifi, Smartphone, Link2, Unlink, Trash2, AlertTriangle, RotateCcw, MonitorDown } from 'lucide-react';
 import { useApp } from '../lib/app';
 import { api, pickFile, native } from '../lib/api';
-import { PageHeader, Button, Field, Input, Toggle, Modal, Badge, Spinner, OrgLogo } from '../components/ui';
+import { PageHeader, Button, Field, Input, Toggle, Modal, Badge, Spinner, OrgLogo, Select } from '../components/ui';
 import { fmtDateTime } from '../lib/format';
 import WorkHours from '../components/WorkHours';
 
@@ -97,7 +97,6 @@ export default function Settings() {
         <Section icon={SlidersHorizontal} title={t('s_rules')}>
           <div className="grid grid-cols-2 gap-3">
             <Field label={t('s_gap')}><Input {...num('minActionGapSec')} /></Field>
-            <Field label={t('s_idle')} hint={t('s_idleHint')}><Input {...num('adminIdleMin')} /></Field>
             <div className="col-span-2 rounded-xl bg-navy-50/60 px-3 py-2 text-xs text-navy-500 dark:bg-navy-950/40">{t('personal_no')}: <b>9</b> {lang === 'en' ? 'digits (fixed)' : 'خانات (ثابت)'}</div>
           </div>
         </Section>
@@ -116,6 +115,7 @@ export default function Settings() {
             <Button variant="outline" icon={KeyRound} onClick={() => setPw({ self: true })}>{t('s_changePassword')}</Button>
             <Button variant="danger" icon={Trash2} onClick={() => setWipe(true)}>{t('s_wipe')}</Button>
           </div>
+          <SessionControls s={s} setS={setS} />
           <div className="mt-4 flex items-center justify-between"><h4 className="flex items-center gap-2 text-sm font-bold"><Users className="size-4 text-gold-500" />{t('s_admins')}</h4><Button size="sm" icon={Plus} onClick={() => setNewAdmin({ full_name: '', username: '', password: '' })}>{t('s_addAdmin')}</Button></div>
           <div className="mt-2 divide-y divide-navy-100 dark:divide-navy-800">
             {admins.map((a) => (
@@ -244,6 +244,48 @@ function WipeDialog({ open, onClose, onDone }) {
         <Field label={t('s_wipeConfirm')} required><Input value={word} onChange={(e) => setWord(e.target.value)} /></Field>
       </div>
     </Modal>
+  );
+}
+
+const SESSION_HOURS = [1, 2, 4, 8, 12, 24, 72, 168, 336, 720, 0];
+const IDLE_MIN = [0, 15, 30, 60, 120, 240];
+
+/** Admin login duration & inactivity logout; saved as soon as they change. */
+function SessionControls({ s, setS }) {
+  const { t, call, toast } = useApp();
+  const hoursLabel = (h) => {
+    if (!h) return t('dur_never');
+    if (h === 720) return t('dur_month');
+    if (h === 336) return t('dur_weeks');
+    if (h === 168) return t('dur_week');
+    if (h === 24) return t('dur_day');
+    if (h % 24 === 0) return t('dur_days', { n: h / 24 });
+    if (h === 1) return t('dur_hour');
+    if (h === 2) return t('dur_2h');
+    return t(h <= 10 ? 'dur_hours' : 'dur_hours11', { n: h });
+  };
+  const minLabel = (m) => (!m ? t('dur_off') : m % 60 === 0 ? hoursLabel(m / 60) : t('dur_min', { n: m }));
+  const change = async (k, v) => {
+    setS((x) => ({ ...x, [k]: v }));
+    await call('settings:set', { [k]: v });
+    toast(t('saved'));
+  };
+  const opts = (list, cur) => (list.includes(cur) ? list : [...list, cur]);
+  const hrs = Number(s.adminSessionHours) || 0;
+  const idle = Number(s.adminIdleMin) || 0;
+  return (
+    <div id="session-controls" className="mt-4 grid gap-3 rounded-xl border border-navy-100 p-3 md:grid-cols-2 dark:border-navy-800">
+      <Field label={t('s_session')} hint={t('s_sessionHint')}>
+        <Select value={hrs} onChange={(e) => change('adminSessionHours', Number(e.target.value))}>
+          {opts(SESSION_HOURS, hrs).map((h) => <option key={h} value={h}>{hoursLabel(h)}</option>)}
+        </Select>
+      </Field>
+      <Field label={t('s_idleSel')}>
+        <Select value={idle} onChange={(e) => change('adminIdleMin', Number(e.target.value))}>
+          {opts(IDLE_MIN, idle).map((m) => <option key={m} value={m}>{minLabel(m)}</option>)}
+        </Select>
+      </Field>
+    </div>
   );
 }
 

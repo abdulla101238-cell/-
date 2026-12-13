@@ -24,6 +24,7 @@ const DEFAULT_SETTINGS = {
   sound: true,
   successResetSec: 4,
   adminIdleMin: 0,
+  adminSessionHours: 0, // max time an admin stays logged in before signing in again (0 = until logout)
   principalName: 'هيفاء محمد بوحمود القحطاني',
   principalTitle: 'مديرة المدرسة',
   principalNameEn: 'Haifa Mohammed Buhmood Al-Qahtani',
@@ -190,18 +191,25 @@ class Rasd {
   /** Returns the admin for a session token, or throws AUTH_REQUIRED / SESSION_EXPIRED. */
   sessionAdmin(token) {
     if (!token) throw new AppError('AUTH_REQUIRED');
-    const row = this.s.get(`SELECT s.token, s.last_at, a.id, a.username, a.full_name FROM sessions s
+    const row = this.s.get(`SELECT s.token, s.created_at, s.last_at, a.id, a.username, a.full_name FROM sessions s
       JOIN admins a ON a.id = s.admin_id WHERE s.token = ? AND a.active = 1`, [String(token)]);
     if (!row) throw new AppError('AUTH_REQUIRED');
     const idle = Number(this.getSettings().adminIdleMin) || 0;
     const now = this.clock();
     const last = T.parseDateTime(row.last_at);
-    if (idle > 0 && now - last > idle * 60000) {
+    const maxH = Number(this.getSettings().adminSessionHours) || 0;
+    const created = T.parseDateTime(row.created_at || row.last_at);
+    if ((idle > 0 && now - last > idle * 60000) || (maxH > 0 && now - created > maxH * 3600000)) {
       this.s.run('DELETE FROM sessions WHERE token = ?', [row.token]);
       throw new AppError('SESSION_EXPIRED');
     }
     if (now - last > 60000) this.s.run('UPDATE sessions SET last_at = ? WHERE token = ?', [this.now(), row.token]);
     return { id: row.id, username: row.username, full_name: row.full_name };
+  }
+
+  /** Restarts the login-duration clock of one session (used when the admin changes the duration). */
+  renewSession(token) {
+    if (token) this.s.run('UPDATE sessions SET created_at = ?, last_at = ? WHERE token = ?', [this.now(), this.now(), String(token)]);
   }
 
   endSession(token) {

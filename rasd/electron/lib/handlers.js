@@ -69,7 +69,14 @@ function createHandlers(ctx) {
   adm('admins:update', ([id, d], m) => ctx.svc.updateAdmin(id, d, m.admin));
 
   adm('settings:get', () => ctx.svc.getSettings(), true);
-  adm('settings:set', ([patch], m) => ctx.svc.setSettings(patch, m.admin));
+  adm('settings:set', ([patch], m) => {
+    const before = ctx.svc.getSettings();
+    const r = ctx.svc.setSettings(patch, m.admin);
+    const after = ctx.svc.getSettings();
+    // a new duration starts counting now for the admin who changed it, so they are not logged out on the spot
+    if (before.adminSessionHours !== after.adminSessionHours || before.adminIdleMin !== after.adminIdleMin) ctx.svc.renewSession(m.token);
+    return r;
+  });
   adm('system:wipe', async ([password], m) => {
     if (!ctx.svc.verifyAdminPassword(m.admin.id, password)) throw new AppError('WRONG_PASSWORD');
     await ctx.backups.create('prewipe');
