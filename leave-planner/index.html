@@ -35,7 +35,7 @@
 
   /* month nav */
   .mnav{display:flex;align-items:center;gap:8px;margin-bottom:10px}
-  .mnav button{width:56px;height:56px;border-radius:14px;border:2px solid var(--line);background:#fff;font-size:1.6rem;font-weight:800;color:var(--ink);flex:none}
+  .mnav button{direction:ltr;unicode-bidi:isolate;width:56px;height:56px;border-radius:14px;border:2px solid var(--line);background:#fff;font-size:1.6rem;font-weight:800;color:var(--ink);flex:none}
   .mnav button:active{background:var(--bg)}
   .mtitle{flex:1;text-align:center}
   .mtitle .g{font-size:1.35rem;font-weight:800}
@@ -137,9 +137,9 @@
     <div class="step"><i>1</i>اختر أيام الإجازة</div>
 
     <div class="mnav">
-      <button id="next" aria-label="الشهر التالي">›</button>
+      <button id="prev" aria-label="الشهر السابق">→</button>
       <div class="mtitle"><div class="g" id="mTitle"></div><div class="h" id="hTitle"></div></div>
-      <button id="prev" aria-label="الشهر السابق">‹</button>
+      <button id="next" aria-label="الشهر التالي">←</button>
     </div>
 
     <div class="hint" id="hint"></div>
@@ -500,7 +500,7 @@
   // swipe between months
   let sx=null;
   grid.addEventListener("touchstart", e => sx = e.touches[0].clientX, {passive:true});
-  grid.addEventListener("touchend", e => { if (sx===null) return; const dx = e.changedTouches[0].clientX - sx; sx=null; if (Math.abs(dx)>60) go(dx<0 ? 1 : -1); });
+  grid.addEventListener("touchend", e => { if (sx===null) return; const dx = e.changedTouches[0].clientX - sx; sx=null; if (Math.abs(dx)>60) go(dx>0 ? 1 : -1); });
 
   [["empName","name"],["empNo","no"],["mgrEmail","mail"]].forEach(([id,f])=>{
     $(id).value = S.emp[f]||"";
