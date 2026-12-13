@@ -4,6 +4,7 @@ import { useApp } from '../lib/app';
 import { api, pickFile, native } from '../lib/api';
 import { PageHeader, Button, Field, Input, Toggle, Modal, Badge, Spinner, OrgLogo } from '../components/ui';
 import { fmtDateTime } from '../lib/format';
+import WorkHours from '../components/WorkHours';
 
 export default function Settings() {
   const { t, call, toast, refreshPublic, admin, lang } = useApp();
@@ -65,6 +66,8 @@ export default function Settings() {
           ))}
         </div>
       </Section>
+
+      <WorkHours />
 
       <Section icon={FileText} title={t('s_reportHeader')}>
         <p className="mb-3 text-xs text-navy-400">{t('s_reportHeaderHint')}</p>

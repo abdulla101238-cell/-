@@ -33,7 +33,7 @@ export default function Dashboard() {
   return (
     <div className="space-y-6">
       <PageHeader title={t('dash_title')} icon={LayoutDashboard}
-        subtitle={`${d.cycle.name} • ${t('officialHours')}: ${d.officialStart} – ${d.officialEnd}`}
+        subtitle={`${t('officialHours')}: ${d.officialStart} – ${d.officialEnd}`}
         actions={<><RangePicker value={range} onChange={setRange} cycle={d.cycle} /><Button variant="outline" size="sm" icon={RefreshCw} onClick={load}>{t('refresh')}</Button></>} />
 
       <div>

@@ -174,7 +174,7 @@ export default function Kiosk() {
           </div>
           {pub && pub.currentCycle && (
             <div className="flex items-center gap-2 rounded-full border border-gold-400/30 bg-white/5 px-4 py-2 text-sm text-gold-200">
-              <Clock3 className="size-4" /> {pub.currentCycle.name} • {pub.currentCycle.start_time} – {pub.currentCycle.end_time}
+              <Clock3 className="size-4" /> {tt('officialHours')} • <span dir="ltr">{pub.currentCycle.start_time} – {pub.currentCycle.end_time}</span>
             </div>
           )}
         </section>

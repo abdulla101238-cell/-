@@ -19,7 +19,7 @@ export default function Reports() {
   const { t, call, lang } = useApp();
   const [sp] = useSearchParams();
   const [type, setType] = useState(() => (TYPES.some((x) => x.id === sp.get('type')) ? sp.get('type') : 'daily'));
-  const [cycles, setCycles] = useState([]);
+  const [cycle, setCycle] = useState(null);
   const [opts, setOpts] = useState({ schools: [], subjects: [], teachers: [] });
   const [f, setF] = useState({ cycleId: '', date: todayStr(), from: '', to: '', teacherId: '', school: '', subject: '', absType: 'all', base: 'daily', sortKey: '', sortDir: 'asc' });
   const [data, setData] = useState(null);
@@ -28,14 +28,12 @@ export default function Reports() {
 
   useEffect(() => {
     (async () => {
-      const cs = await call('cycles:list');
-      setCycles(cs);
-      const cur = cs.find((c) => c.is_current) || cs[0];
+      const cur = await call('work:get');
+      setCycle(cur);
       if (cur) setF((x) => ({ ...x, cycleId: String(cur.id), from: cur.start_date, to: todayStr() < cur.end_date ? (todayStr() < cur.start_date ? cur.end_date : todayStr()) : cur.end_date }));
     })();
   }, [call]);
   useEffect(() => { if (f.cycleId) call('stats:filterOptions', Number(f.cycleId)).then(setOpts); }, [f.cycleId, call]);
-  const cycle = cycles.find((c) => String(c.id) === String(f.cycleId));
 
   const run = useCallback(async () => {
     if (!f.cycleId) return;
@@ -98,7 +96,6 @@ export default function Reports() {
   const typeTitle = t(`r_${type}`);
   const totalWorked = rows.reduce((s, r) => s + (r.worked || 0), 0);
   const meta = [
-    [t('r_cycle'), cycle ? cycle.name : ''],
     [t('r_period'), type === 'daily' ? fmtDate(f.date, lang) : type === 'present' || type === 'notout' ? fmtDate(todayStr(), lang) : `${fmtDate(f.from, lang)} – ${fmtDate(f.to, lang)}`],
   ];
   if (type === 'teacher' && f.teacherId) { const tt = opts.teachers.find((x) => String(x.id) === String(f.teacherId)); if (tt) meta.push([t('teacher'), `${tt.name} (${tt.personal_no})`]); }
@@ -149,11 +146,6 @@ export default function Reports() {
           <div className="card p-4">
             <div className="mb-3 flex items-center gap-2 font-bold">{typeTitle}</div>
             <div className="flex flex-wrap items-end gap-3">
-              <Field label={t('r_cycle')}>
-                <Select className="w-60" value={f.cycleId} onChange={(e) => { const c = cycles.find((x) => String(x.id) === e.target.value); setF({ ...f, cycleId: e.target.value, from: c ? c.start_date : '', to: c ? c.end_date : '' }); }}>
-                  {cycles.map((c) => <option key={c.id} value={c.id}>{c.name}{c.status === 'archived' ? ` (${t('c_archived')})` : ''}</option>)}
-                </Select>
-              </Field>
               {type === 'daily' && <Field label={t('date')}><Input type="date" className="w-40" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></Field>}
               {showRange && <>
                 <Field label={t('from')}><Input type="date" className="w-40" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} /></Field>

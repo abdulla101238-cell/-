@@ -117,7 +117,11 @@ test('overtime after 7.5 hours, sessions and wipe', async () => {
   assert.throws(() => app.wipeAll(admin, 'bad'), /WRONG_PASSWORD/);
   app.wipeAll(admin, 'secret123');
   assert.equal(app.listTeachers().length, 0);
-  assert.equal(app.listCycles().length, 0);
+  assert.equal(app.listCycles().length, 1); // working hours are kept
+  assert.equal(app.getWork().overtime_after, 450);
+  const w = app.setWork({ start_time: '07:30', overtime_after: 480 }, admin);
+  assert.equal(w.start_time, '07:30');
+  assert.equal(w.overtime_after, 480);
   assert.ok(app.login('admin', 'secret123'));
 });
 

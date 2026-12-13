@@ -5,7 +5,7 @@ import { pickFile } from '../lib/api';
 import DataTable from '../components/DataTable';
 import { PageHeader, Button, Modal, Field, Input, Textarea, Badge, IconButton, ConfirmDialog, Segmented, Toggle } from '../components/ui';
 
-const empty = { personal_no: '', name: '', school: '', subject: '', phone: '', notes: '', in_cycle: true };
+const empty = { personal_no: '', name: '', school: '', subject: '', phone: '', notes: '' };
 
 export default function Teachers() {
   const { t, call, toast, lang, pub } = useApp();
@@ -25,7 +25,7 @@ export default function Teachers() {
   const save = async () => {
     const { id, ...d } = form;
     if (id) await call('teachers:update', id, d);
-    else await call('teachers:create', d, { addToCurrent: d.in_cycle });
+    else await call('teachers:create', d, { addToCurrent: true });
     toast(t('saved')); setForm(null); load();
   };
 
@@ -35,14 +35,13 @@ export default function Teachers() {
     { key: 'school', label: t('school') },
     { key: 'subject', label: t('subject') },
     { key: 'phone', label: t('phone'), defaultHidden: true },
-    { key: 'in_cycle', label: t('in_cycle'), value: (r) => (r.in_cycle ? t('yes') : t('no')), render: (r) => (r.in_cycle ? <Badge tone="green">{t('yes')}</Badge> : <Badge tone="gray">{t('no')}</Badge>) },
     { key: 'records', label: t('records'), type: 'number' },
     { key: 'active', label: t('status'), value: (r) => (r.active ? t('active') : t('inactive')), render: (r) => (r.active ? <Badge tone="green">{t('active')}</Badge> : <Badge tone="red">{t('inactive')}</Badge>) },
     { key: 'notes', label: t('notes'), defaultHidden: true },
     {
       key: '_a', label: t('actions'), noSort: true, noExport: true, render: (r) => (
         <div className="flex justify-center gap-0.5">
-          <IconButton icon={Pencil} title={t('edit')} onClick={() => setForm({ ...empty, ...r, in_cycle: !!r.in_cycle })} />
+          <IconButton icon={Pencil} title={t('edit')} onClick={() => setForm({ ...empty, ...r })} />
           {r.active
             ? <IconButton icon={Ban} title={t('disable')} className="text-gold-600" onClick={() => setConfirm({ kind: 'disable', row: r })} />
             : <IconButton icon={CheckCircle2} title={t('enable')} className="text-ok-500" onClick={async () => { await call('teachers:setActive', r.id, true, null); load(); }} />}
@@ -58,7 +57,7 @@ export default function Teachers() {
         actions={<>
           <Button variant="outline" icon={FileDown} onClick={() => call('teachers:template', lang)}>{t('t_template')}</Button>
           <Button variant="outline" icon={FileUp} onClick={() => setImportOpen(true)}>{t('t_import')}</Button>
-          <Button icon={UserPlus} onClick={() => setForm({ ...empty, in_cycle: !!(pub && pub.currentCycle) })}>{t('t_add')}</Button>
+          <Button icon={UserPlus} onClick={() => setForm({ ...empty })}>{t('t_add')}</Button>
         </>} />
       <DataTable id="teachers" columns={columns} rows={rows}
         toolbar={<Segmented value={filter} onChange={setFilter} options={[{ value: 'all', label: t('all') }, { value: 'active', label: t('t_activeOnly') }, { value: 'disabled', label: t('t_disabledOnly') }]} />}
@@ -74,7 +73,6 @@ export default function Teachers() {
             <Field label={t('subject')}><Input list="dl-subjects" value={form.subject || ''} onChange={(e) => setForm({ ...form, subject: e.target.value })} /></Field>
             <Field label={t('phone')} className="col-span-2"><Input dir="ltr" value={form.phone || ''} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></Field>
             <Field label={t('notes')} className="col-span-2"><Textarea value={form.notes || ''} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></Field>
-            {pub && pub.currentCycle && <div className="col-span-2"><Toggle label={`${t('in_cycle')}: ${pub.currentCycle.name}`} checked={!!form.in_cycle} onChange={(v) => setForm({ ...form, in_cycle: v })} /></div>}
             <datalist id="dl-schools">{opts.schools.map((x) => <option key={x} value={x} />)}</datalist>
             <datalist id="dl-subjects">{opts.subjects.map((x) => <option key={x} value={x} />)}</datalist>
           </div>
@@ -100,7 +98,7 @@ function ImportModal({ open, onClose, onDone }) {
   const { t, call, toast, pub, lang } = useApp();
   const [data, setData] = useState(null);
   const [mode, setMode] = useState('skip');
-  const [addCycle, setAddCycle] = useState(true);
+  const addCycle = true;
   const [busy, setBusy] = useState(false);
   useEffect(() => { if (open) setData(null); }, [open]);
   const pick = async () => {
@@ -141,7 +139,6 @@ function ImportModal({ open, onClose, onDone }) {
               <div className="label">{t('imp_mode')}</div>
               <Segmented value={mode} onChange={setMode} options={[{ value: 'skip', label: t('imp_skip') }, { value: 'update', label: t('imp_update') }]} />
             </div>
-            {pub && pub.currentCycle && <div className="rounded-xl bg-navy-50/60 px-3 dark:bg-navy-950/40"><Toggle label={t('imp_addCycle')} hint={pub.currentCycle.name} checked={addCycle} onChange={setAddCycle} /></div>}
           </div>
           <div className="max-h-[45vh] overflow-auto rounded-xl border border-navy-100 dark:border-navy-800">
             <table className="w-full text-sm">

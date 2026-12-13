@@ -91,6 +91,8 @@ function createHandlers(ctx) {
     return { port: ctx.port, addresses: out, clients: ctx.clientCount(), cloud: !!ctx.publicUrl };
   }, true);
 
+  adm('work:get', () => ctx.svc.getWork());
+  adm('work:set', ([d], m) => ctx.svc.setWork(d, m.admin));
   adm('cycles:list', () => ctx.svc.listCycles(), true);
   adm('cycles:get', ([id]) => ({ ...ctx.svc.getCycle(id), participantIds: ctx.svc.cycleParticipantIds(id) }), true);
   adm('cycles:create', ([d], m) => ctx.svc.createCycle(d, m.admin));

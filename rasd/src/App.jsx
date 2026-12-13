@@ -9,7 +9,6 @@ import Dashboard from './pages/Dashboard';
 import Teachers from './pages/Teachers';
 import Attendance from './pages/Attendance';
 import PresentNow from './pages/PresentNow';
-import Cycles from './pages/Cycles';
 import Reports from './pages/Reports';
 import Backup from './pages/Backup';
 import Settings from './pages/Settings';
@@ -34,7 +33,6 @@ function Root() {
         <Route path="teachers" element={<Teachers />} />
         <Route path="attendance" element={<Attendance />} />
         <Route path="present" element={<PresentNow />} />
-        <Route path="cycles" element={<Cycles />} />
         <Route path="reports" element={<Reports />} />
         <Route path="backup" element={<Backup />} />
         <Route path="settings" element={<Settings />} />

@@ -10,7 +10,7 @@ export default function Setup() {
   const { t, setAdmin, errMsg, refreshPublic, lang, setLang } = useApp();
   const nav = useNavigate();
   const [a, setA] = useState({ full_name: '', username: 'admin', password: '', confirm: '' });
-  const [c, setC] = useState({ name: lang === 'en' ? 'Central marking — Semester 1' : 'التصحيح المركزي — الفصل الدراسي الأول', academic_year: '2026-2027', semester: lang === 'en' ? 'First' : 'الأول', start_date: todayStr(), end_date: addDays(todayStr(), 14), start_time: '07:00', end_time: '14:00' });
+  const [c, setC] = useState({ name: 'فترة العمل', start_date: todayStr(), end_date: addDays(todayStr(), 30), start_time: '07:00', end_time: '14:00' });
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   const submit = async (e) => {
     e.preventDefault(); setErr('');
@@ -51,10 +51,7 @@ export default function Setup() {
           <div>
             <h2 className="mb-3 flex items-center gap-2 font-bold"><CalendarRange className="size-4 text-gold-500" />{t('setup_cycle')}</h2>
             <div className="space-y-3">
-              <Field label={t('c_name')} required><Input value={c.name} onChange={(e) => setC({ ...c, name: e.target.value })} required /></Field>
               <div className="grid grid-cols-2 gap-3">
-                <Field label={t('c_year')}><Input value={c.academic_year} onChange={(e) => setC({ ...c, academic_year: e.target.value })} /></Field>
-                <Field label={t('c_semester')}><Input value={c.semester} onChange={(e) => setC({ ...c, semester: e.target.value })} /></Field>
                 <Field label={t('c_start')}><Input type="date" value={c.start_date} onChange={(e) => setC({ ...c, start_date: e.target.value })} /></Field>
                 <Field label={t('c_end')}><Input type="date" value={c.end_date} onChange={(e) => setC({ ...c, end_date: e.target.value })} /></Field>
                 <Field label={t('c_startTime')}><Input type="time" value={c.start_time} onChange={(e) => setC({ ...c, start_time: e.target.value })} /></Field>

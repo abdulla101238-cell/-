@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Users, ClipboardList, UserCheck, CalendarRange, BarChart3, DatabaseBackup, Settings, LogOut, Monitor, Moon, Sun, Languages, Maximize2, Menu, X, WifiOff } from 'lucide-react';
+import { LayoutDashboard, Users, ClipboardList, UserCheck, BarChart3, DatabaseBackup, Settings, LogOut, Monitor, Moon, Sun, Languages, Maximize2, Menu, X, WifiOff } from 'lucide-react';
 import { useApp } from '../lib/app';
 import { api, setFullscreen } from '../lib/api';
 import { RasdLogo } from './ui';
@@ -10,7 +10,6 @@ const items = [
   { to: '/admin/teachers', icon: Users, key: 'nav_teachers' },
   { to: '/admin/attendance', icon: ClipboardList, key: 'nav_attendance' },
   { to: '/admin/present', icon: UserCheck, key: 'nav_present' },
-  { to: '/admin/cycles', icon: CalendarRange, key: 'nav_cycles' },
   { to: '/admin/reports', icon: BarChart3, key: 'nav_reports' },
   { to: '/admin/backup', icon: DatabaseBackup, key: 'nav_backup' },
   { to: '/admin/settings', icon: Settings, key: 'nav_settings' },
@@ -48,8 +47,8 @@ export default function AdminLayout() {
         </div>
         <div className="gold-line mx-5 opacity-50" />
         <div className="mx-4 mt-4 rounded-xl bg-white/5 px-3 py-2.5 text-xs">
-          <div className="text-navy-300">{t('currentCycle')}</div>
-          <div className="truncate font-semibold text-gold-200">{pub && pub.currentCycle ? pub.currentCycle.name : t('noCycle')}</div>
+          <div className="text-navy-300">{t('officialHours')}</div>
+          <div className="truncate font-semibold text-gold-200" dir="auto">{pub && pub.currentCycle ? <span dir="ltr">{pub.currentCycle.start_time} – {pub.currentCycle.end_time}</span> : t('noCycle')}</div>
         </div>
         <nav className="mt-3 flex-1 space-y-0.5 overflow-y-auto px-3">
           {items.map((it) => (

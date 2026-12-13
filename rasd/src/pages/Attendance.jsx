@@ -12,9 +12,8 @@ export default function Attendance() {
   const { t, call, toast, lang } = useApp();
   const [params] = useSearchParams();
   const initialStatus = params.get('status') || '';
-  const [f, setF] = useState({ from: initialStatus ? '' : addDays(todayStr(), -6), to: initialStatus ? '' : todayStr(), status: initialStatus, cycleId: '' });
+  const [f, setF] = useState({ from: initialStatus ? '' : addDays(todayStr(), -6), to: initialStatus ? '' : todayStr(), status: initialStatus });
   const [rows, setRows] = useState([]);
-  const [cycles, setCycles] = useState([]);
   const [teachers, setTeachers] = useState([]);
   const [sel, setSel] = useState(new Set());
   const [edit, setEdit] = useState(null);
@@ -22,11 +21,11 @@ export default function Attendance() {
   const [bulk, setBulk] = useState(false);
 
   const load = useCallback(async () => {
-    setRows(await call('attendance:list', { from: f.from || undefined, to: f.to || undefined, status: f.status || undefined, cycleId: f.cycleId || undefined }));
+    setRows(await call('attendance:list', { from: f.from || undefined, to: f.to || undefined, status: f.status || undefined }));
     setSel(new Set());
   }, [call, f]);
   useLive(load, [load]);
-  useEffect(() => { (async () => { setCycles(await call('cycles:list')); setTeachers((await call('stats:filterOptions')).teachers); })(); }, [call]);
+  useEffect(() => { (async () => { setTeachers((await call('stats:filterOptions')).teachers); })(); }, [call]);
 
   const columns = useMemo(() => [
     { key: 'date', label: t('date'), render: (r) => <span className="tabular-nums">{fmtDate(r.date, lang)}</span>, exportValue: (r) => fmtDate(r.date, lang) },
@@ -67,13 +66,7 @@ export default function Attendance() {
             <option value="">{t('all')}</option><option value="open">{t('s_open')}</option><option value="closed">{t('s_closed')}</option><option value="incomplete">{t('s_incomplete')}</option>
           </Select>
         </Field>
-        <Field label={t('r_cycle')}>
-          <Select value={f.cycleId} onChange={(e) => setF({ ...f, cycleId: e.target.value })} className="w-56">
-            <option value="">{t('all')}</option>
-            {cycles.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </Select>
-        </Field>
-        <Button variant="ghost" onClick={() => setF({ from: '', to: '', status: '', cycleId: '' })}>{t('reset')}</Button>
+        <Button variant="ghost" onClick={() => setF({ from: '', to: '', status: '' })}>{t('reset')}</Button>
         {incompleteCount > 0 && (
           <div className="ms-auto flex items-center gap-2 rounded-xl bg-bad-500/10 px-3 py-2 text-xs font-medium text-bad-500"><AlertTriangle className="size-4" />{t('a_approveHint')}</div>
         )}

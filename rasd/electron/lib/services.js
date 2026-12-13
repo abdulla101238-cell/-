@@ -212,8 +212,9 @@ class Rasd {
   wipeAll(actor, password) {
     if (!this.verifyAdminPassword(actor.id, password)) throw new AppError('WRONG_PASSWORD');
     this.s.transaction(() => {
-      for (const tbl of ['attendance', 'cycle_teachers', 'kiosk_events', 'teachers', 'cycles', 'audit_log']) this.s.run(`DELETE FROM ${tbl}`);
-      this.s.run("DELETE FROM sqlite_sequence WHERE name IN ('attendance','kiosk_events','teachers','cycles','audit_log')");
+      // working hours & work period are settings, so they are kept
+      for (const tbl of ['attendance', 'cycle_teachers', 'kiosk_events', 'teachers', 'audit_log']) this.s.run(`DELETE FROM ${tbl}`);
+      this.s.run("DELETE FROM sqlite_sequence WHERE name IN ('attendance','kiosk_events','teachers','audit_log')");
       this.audit(actor, 'system.wipe', 'system', null, null, null, null);
     });
     return true;
@@ -270,6 +271,33 @@ class Rasd {
 
   currentCycle() {
     return this._cycleRow(this.s.get("SELECT * FROM cycles WHERE is_current = 1 AND status = 'active' LIMIT 1"));
+  }
+
+  /* ───────── working hours & work period (one internal record, edited from Settings) ───────── */
+  /** The current work settings. Creates a default record the first time. */
+  getWork() {
+    let c = this.currentCycle();
+    if (!c) {
+      const start = T.today();
+      const id = this.createCycle({
+        name: 'فترة العمل', start_date: start, end_date: T.addDays(start, 365), work_days: [0, 1, 2, 3, 4],
+        start_time: '07:00', end_time: '14:00', late_grace: 10, early_grace: 10, daily_minutes: 420, overtime_after: 450,
+        include_all_teachers: true, make_current: true,
+      }, null);
+      c = (id && id.id && this.getCycle(id.id)) || this.currentCycle();
+    }
+    return c;
+  }
+
+  setWork(data, actor) {
+    const cur = this.getWork();
+    const keys = ['start_date', 'end_date', 'work_days', 'holidays', 'start_time', 'end_time', 'late_grace', 'early_grace', 'daily_minutes', 'overtime_after'];
+    const patch = {};
+    for (const k of keys) if (k in (data || {})) patch[k] = data[k];
+    this.updateCycle(cur.id, patch, actor);
+    // every active teacher takes part in the work period
+    this.s.run(`INSERT OR IGNORE INTO cycle_teachers(cycle_id, teacher_id, added_at) SELECT ?, id, ? FROM teachers WHERE active = 1`, [cur.id, this.now()]);
+    return this.getCycle(cur.id);
   }
 
   _validateCycle(d) {
@@ -464,9 +492,10 @@ class Rasd {
         `UPDATE teachers SET personal_no=?, name=?, school=?, subject=?, group_name=?, phone=?, notes=?, updated_at=? WHERE id=?`,
         [v.personal_no, v.name, v.school, v.subject, v.group_name, v.phone, v.notes, this.now(), id],
       );
-      if (data.in_cycle != null) {
+      {
         const cur = this.currentCycle();
-        if (cur) {
+        if (cur && data.in_cycle == null) this._enroll(cur.id, id);
+        else if (cur) {
           if (data.in_cycle) this._enroll(cur.id, id);
           else this.s.run('DELETE FROM cycle_teachers WHERE cycle_id=? AND teacher_id=?', [cur.id, id]);
         }
