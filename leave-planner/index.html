@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>مخطط الإجازات</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f3f5f9; --card:#fff; --ink:#1d2433; --muted:#6b7385; --line:#e3e7ef;
+    --brand:#0f5c4d; --brand2:#127a66; --brand-soft:#e3f2ee;
+    --weekend:#eef0f4; --holiday:#c0392b; --holiday-soft:#fdecea;
+    --mourn:#2b2b2b; --joy:#1e8a4c; --leave:#2563eb; --leave-soft:#dbe7ff;
+    --pending:#f59e0b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Tajawal",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+  header{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;padding:22px 20px 26px}
+  header .wrap{max-width:1250px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  header h1{margin:0;font-size:26px;font-weight:800}
+  header p{margin:4px 0 0;opacity:.85;font-size:14px}
+  .today-box{background:rgba(255,255,255,.14);border-radius:12px;padding:8px 14px;font-size:14px;line-height:1.6}
+  main{max-width:1250px;margin:20px auto;padding:0 16px;display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px}
+  @media (max-width:980px){main{grid-template-columns:1fr}}
+  .card{background:var(--card);border-radius:16px;box-shadow:0 4px 18px rgba(20,30,50,.06);padding:18px}
+  h2{margin:0 0 12px;font-size:18px;color:var(--brand)}
+  h3{margin:14px 0 8px;font-size:15px}
+  button{font-family:inherit;cursor:pointer}
+  .btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:8px 14px;font-size:14px;font-weight:600}
+  .btn:hover{border-color:var(--brand);color:var(--brand)}
+  .btn.primary{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .btn.primary:hover{background:var(--brand2);color:#fff}
+  .btn.danger{color:var(--holiday)}
+  .btn.sm{padding:4px 10px;font-size:13px}
+
+  /* toolbar */
+  .toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .month-title{text-align:center;flex:1;min-width:200px}
+  .month-title .g{font-size:22px;font-weight:800}
+  .month-title .h{font-size:14px;color:var(--muted)}
+  .nav{display:flex;gap:6px}
+  .modes{display:flex;background:var(--bg);border-radius:12px;padding:4px;gap:4px;margin-bottom:12px;flex-wrap:wrap}
+  .modes button{flex:1;border:0;background:transparent;padding:8px 10px;border-radius:9px;font-weight:700;color:var(--muted);font-size:14px}
+  .modes button.on{background:#fff;color:var(--brand);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+  .hint{font-size:13px;color:var(--muted);background:var(--brand-soft);border-radius:10px;padding:8px 12px;margin-bottom:12px}
+  .hint b{color:var(--brand)}
+
+  /* calendar */
+  .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+  .dow{text-align:center;font-weight:700;color:var(--muted);font-size:13px;padding:4px 0}
+  .day{position:relative;min-height:96px;border:1px solid var(--line);border-radius:12px;padding:6px 7px;background:#fff;cursor:pointer;user-select:none;display:flex;flex-direction:column;gap:2px;transition:transform .08s, box-shadow .08s}
+  .day:hover{box-shadow:0 2px 10px rgba(0,0,0,.08);transform:translateY(-1px)}
+  .day.out{opacity:.38}
+  .day.weekend{background:var(--weekend)}
+  .day.holiday{background:var(--holiday-soft);border-color:#f3b9b2}
+  .day.today{outline:2px solid var(--brand);outline-offset:1px}
+  .day .top{display:flex;justify-content:space-between;align-items:baseline}
+  .day .gd{font-size:20px;font-weight:800;line-height:1}
+  .day .hd{font-size:12px;color:var(--muted);font-weight:600}
+  .day .hm{font-size:10px;color:var(--muted)}
+  .day .ev{font-size:10.5px;line-height:1.25;font-weight:600;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .day .ev.off{color:var(--holiday)}
+  .day .ev.mourn{color:var(--mourn)}
+  .day .ev.joy{color:var(--joy)}
+  .day .more{font-size:10px;color:var(--muted)}
+  .day.leave{background:var(--leave-soft);border-color:#9bb8f5}
+  .day.leave.work::after{content:"";position:absolute;inset:auto 6px 5px 6px;height:3px;border-radius:3px;background:var(--leave)}
+  .day.leave.weekend{background:#e4e9f3}
+  .day.leave.holiday{background:var(--holiday-soft)}
+  .day.leave-start,.day.leave-end{border:2px solid var(--leave)}
+  .day.pending{border:2px dashed var(--pending);background:#fff7e6}
+  .day.preview{background:#fff3d6}
+  .badge{position:absolute;bottom:8px;left:6px;font-size:9px;font-weight:800;color:#fff;background:var(--leave);border-radius:6px;padding:1px 5px}
+  .day.holiday .badge.h{background:var(--holiday)}
+  .day.manual::before{content:"✎";position:absolute;bottom:3px;right:6px;font-size:10px;color:var(--holiday)}
+  @media (max-width:640px){
+    .day{min-height:66px;padding:4px}
+    .day .gd{font-size:16px}
+    .day .ev,.day .hm{display:none}
+    .day .dot{display:block}
+    .grid{gap:3px}
+    .badge{display:none}
+    .dow{font-size:11px}
+  }
+  .dot{display:none;width:6px;height:6px;border-radius:50%;margin-top:auto}
+
+  .legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;font-size:12.5px;color:var(--muted)}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .sw{width:14px;height:14px;border-radius:4px;border:1px solid var(--line);display:inline-block}
+
+  /* events list */
+  .events{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+  .events ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:4px 16px}
+  .events li{font-size:13.5px;padding:4px 0;display:flex;gap:8px;align-items:baseline}
+  .events li .d{min-width:92px;color:var(--muted);font-size:12.5px}
+  .events li.off .t{color:var(--holiday);font-weight:700}
+  .events li.mourn .t{color:var(--mourn)}
+  .events li.joy .t{color:var(--joy)}
+
+  /* side */
+  aside{display:flex;flex-direction:column;gap:18px}
+  .field{margin-bottom:10px}
+  .field label{display:block;font-size:13px;font-weight:700;margin-bottom:4px;color:var(--muted)}
+  .field input,.field select,textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-family:inherit;font-size:14px;background:#fff}
+  .row{display:flex;gap:8px}
+  .row>*{flex:1}
+  .leave-item{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;display:flex;gap:10px;align-items:flex-start}
+  .leave-item .num{background:var(--leave);color:#fff;border-radius:8px;min-width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
+  .leave-item .body{flex:1;font-size:13.5px;line-height:1.6}
+  .leave-item .body b{font-size:14px}
+  .leave-item .body .sub{color:var(--muted);font-size:12px}
+  .leave-item select{border:1px solid var(--line);border-radius:8px;font-family:inherit;font-size:12.5px;padding:2px 4px;margin-top:4px}
+  .total{display:flex;justify-content:space-between;align-items:center;background:var(--brand-soft);border-radius:12px;padding:10px 14px;font-weight:800;color:var(--brand);margin-top:6px}
+  .total .n{font-size:24px}
+  .empty{color:var(--muted);font-size:13.5px;text-align:center;padding:14px;border:1px dashed var(--line);border-radius:12px}
+  textarea#out{min-height:280px;line-height:1.8;font-size:14px;resize:vertical}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .chk{display:flex;flex-wrap:wrap;gap:6px}
+  .chk label{display:inline-flex;align-items:center;gap:4px;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:3px 8px;cursor:pointer;font-weight:500;color:var(--ink)}
+  details summary{cursor:pointer;font-weight:700;color:var(--brand)}
+  .small{font-size:12px;color:var(--muted);line-height:1.6}
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(30px);background:#1d2433;color:#fff;padding:10px 18px;border-radius:12px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:50}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .tip{position:fixed;z-index:40;background:#1d2433;color:#fff;font-size:12.5px;line-height:1.6;padding:8px 12px;border-radius:10px;max-width:260px;pointer-events:none;display:none}
+  @media print{header,aside .no-print,.modes,.hint,.nav{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div>
+      <h1>مخطط الإجازات</h1>
+      <p>تقويم ميلادي وهجري (جعفري) — مناسبات أهل البيت (ع) والعطل الرسمية في مملكة البحرين</p>
+    </div>
+    <div class="today-box" id="todayBox"></div>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <div class="toolbar">
+      <div class="nav">
+        <button class="btn" id="prev" title="الشهر السابق">→</button>
+        <button class="btn" id="todayBtn">اليوم</button>
+        <button class="btn" id="next" title="الشهر التالي">←</button>
+      </div>
+      <div class="month-title"><div class="g" id="mTitle"></div><div class="h" id="hTitle"></div></div>
+      <div class="nav">
+        <select class="btn" id="monthSel"></select>
+        <select class="btn" id="yearSel"></select>
+      </div>
+    </div>
+
+    <div class="modes" id="modes">
+      <button data-mode="leave" class="on">تحديد إجازة</button>
+      <button data-mode="holiday">تعديل العطل الرسمية</button>
+    </div>
+    <div class="hint" id="hint"></div>
+
+    <div class="grid" id="dows"></div>
+    <div class="grid" id="grid" style="margin-top:6px"></div>
+
+    <div class="legend">
+      <span><i class="sw" style="background:var(--holiday-soft);border-color:#f3b9b2"></i>عطلة رسمية</span>
+      <span><i class="sw" style="background:var(--weekend)"></i>عطلة أسبوعية</span>
+      <span><i class="sw" style="background:var(--leave-soft);border-color:#9bb8f5"></i>إجازة مختارة</span>
+      <span><b style="color:var(--mourn)">●</b> ذكرى وفاة/استشهاد</span>
+      <span><b style="color:var(--joy)">●</b> مولد/مناسبة سعيدة</span>
+      <span><b style="color:var(--holiday)">✎</b> معدّل يدويًا</span>
+    </div>
+
+    <div class="events">
+      <h3>مناسبات وعطل هذا الشهر</h3>
+      <ul id="events"></ul>
+    </div>
+  </section>
+
+  <aside>
+    <div class="card">
+      <h2>الإجازات المحددة</h2>
+      <div id="leaves"></div>
+      <div class="total"><span>إجمالي أيام الدوام</span><span class="n" id="total">0</span></div>
+      <div class="actions no-print">
+        <button class="btn danger sm" id="clearAll">مسح كل الإجازات</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>نص الطلب</h2>
+      <div class="row">
+        <div class="field"><label>الاسم</label><input id="empName" placeholder="اسم الموظف"></div>
+        <div class="field"><label>الرقم الوظيفي</label><input id="empNo" placeholder="اختياري"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>القسم</label><input id="empDept" placeholder="اختياري"></div>
+        <div class="field"><label>بريد الإدارة</label><input id="mgrEmail" type="email" placeholder="hr@example.com" dir="ltr"></div>
+      </div>
+      <div class="field">
+        <label>إظهار التاريخ الهجري في النص</label>
+        <select id="showHijri"><option value="1">نعم</option><option value="0">لا</option></select>
+      </div>
+      <textarea id="out" readonly></textarea>
+      <div class="actions">
+        <button class="btn primary" id="copyBtn">نسخ النص</button>
+        <button class="btn" id="mailBtn">فتح في البريد</button>
+      </div>
+    </div>
+
+    <div class="card no-print">
+      <details>
+        <summary>الإعدادات</summary>
+        <div style="margin-top:12px">
+          <div class="field">
+            <label>أيام العطلة الأسبوعية</label>
+            <div class="chk" id="weekendChk"></div>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label>تعديل التقويم الجعفري (يوم)</label>
+              <select id="jOffset"></select>
+            </div>
+            <div class="field">
+              <label>تعديل العطل الهجرية الرسمية (يوم)</label>
+              <select id="oOffset"></select>
+            </div>
+          </div>
+          <p class="small">التقويم الهجري محسوب فلكيًا (أم القرى)، وقد يختلف التقويم الجعفري ومواعيد الأعياد بيوم أو يومين حسب رؤية الهلال. عدّل الإزاحة هنا، أو استخدم وضع <b>«تعديل العطل الرسمية»</b> للنقر على أي يوم وإضافته أو إزالته كعطلة رسمية (مثل عطلة تعويضية تعلنها الحكومة).</p>
+          <div class="actions"><button class="btn sm" id="resetOverrides">إلغاء كل التعديلات اليدوية للعطل</button></div>
+        </div>
+      </details>
+    </div>
+  </aside>
+</main>
+
+<div class="tip" id="tip"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  // ---------- constants ----------
+  const G_MONTHS = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+  const H_MONTHS = ["محرم","صفر","ربيع الأول","ربيع الثاني","جمادى الأولى","جمادى الآخرة","رجب","شعبان","شهر رمضان","شوال","ذو القعدة","ذو الحجة"];
+  const DAYS = ["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+  const WEEK_START = 0; // الأحد
+
+  // Bahrain official holidays (Gregorian)
+  const OFFICIAL_G = [
+    {m:1, d:1,  t:"رأس السنة الميلادية"},
+    {m:5, d:1,  t:"عيد العمال"},
+    {m:12,d:16, t:"العيد الوطني"},
+    {m:12,d:17, t:"العيد الوطني"},
+  ];
+  // Bahrain official holidays (Hijri) — computed with official offset
+  const OFFICIAL_H = [
+    {m:1, d:1,  t:"رأس السنة الهجرية"},
+    {m:1, d:9,  t:"عطلة عاشوراء (تاسوعاء)"},
+    {m:1, d:10, t:"عطلة عاشوراء"},
+    {m:3, d:12, t:"المولد النبوي الشريف"},
+    {m:10,d:1,  t:"عيد الفطر"},
+    {m:10,d:2,  t:"عيد الفطر"},
+    {m:10,d:3,  t:"عيد الفطر"},
+    {m:12,d:9,  t:"يوم عرفة"},
+    {m:12,d:10, t:"عيد الأضحى"},
+    {m:12,d:11, t:"عيد الأضحى"},
+    {m:12,d:12, t:"عيد الأضحى"},
+  ];
+  // Shia (Jaafari) occasions: k = mourn | joy | info ; d:'last' = آخر يوم في الشهر
+  const SHIA = [
+    {m:1,d:1,k:"info",t:"بداية السنة الهجرية وموسم محرم"},
+    {m:1,d:2,k:"mourn",t:"وصول الإمام الحسين (ع) إلى كربلاء"},
+    {m:1,d:9,k:"mourn",t:"تاسوعاء"},
+    {m:1,d:10,k:"mourn",t:"عاشوراء — استشهاد الإمام الحسين (ع)"},
+    {m:1,d:25,k:"mourn",t:"استشهاد الإمام زين العابدين (ع)"},
+    {m:2,d:20,k:"mourn",t:"أربعين الإمام الحسين (ع)"},
+    {m:2,d:28,k:"mourn",t:"وفاة النبي (ص) واستشهاد الإمام الحسن (ع)"},
+    {m:2,d:"last",k:"mourn",t:"استشهاد الإمام الرضا (ع)"},
+    {m:3,d:8,k:"mourn",t:"استشهاد الإمام الحسن العسكري (ع)"},
+    {m:3,d:9,k:"joy",t:"بداية إمامة الإمام المهدي (عج)"},
+    {m:3,d:17,k:"joy",t:"المولد النبوي ومولد الإمام الصادق (ع)"},
+    {m:4,d:8,k:"joy",t:"مولد الإمام الحسن العسكري (ع)"},
+    {m:4,d:10,k:"mourn",t:"وفاة السيدة فاطمة المعصومة (ع)"},
+    {m:5,d:5,k:"joy",t:"مولد السيدة زينب (ع)"},
+    {m:5,d:13,k:"mourn",t:"شهادة السيدة الزهراء (ع) — الرواية الأولى"},
+    {m:6,d:3,k:"mourn",t:"استشهاد السيدة فاطمة الزهراء (ع)"},
+    {m:6,d:20,k:"joy",t:"مولد السيدة فاطمة الزهراء (ع)"},
+    {m:7,d:1,k:"joy",t:"مولد الإمام الباقر (ع)"},
+    {m:7,d:3,k:"mourn",t:"استشهاد الإمام الهادي (ع)"},
+    {m:7,d:10,k:"joy",t:"مولد الإمام الجواد (ع)"},
+    {m:7,d:13,k:"joy",t:"مولد أمير المؤمنين علي (ع)"},
+    {m:7,d:15,k:"mourn",t:"وفاة السيدة زينب (ع)"},
+    {m:7,d:25,k:"mourn",t:"استشهاد الإمام الكاظم (ع)"},
+    {m:7,d:27,k:"joy",t:"المبعث النبوي الشريف"},
+    {m:8,d:3,k:"joy",t:"مولد الإمام الحسين (ع)"},
+    {m:8,d:4,k:"joy",t:"مولد أبي الفضل العباس (ع)"},
+    {m:8,d:5,k:"joy",t:"مولد الإمام زين العابدين (ع)"},
+    {m:8,d:11,k:"joy",t:"مولد علي الأكبر (ع)"},
+    {m:8,d:15,k:"joy",t:"مولد الإمام المهدي (عج)"},
+    {m:9,d:1,k:"info",t:"بداية شهر رمضان المبارك"},
+    {m:9,d:10,k:"mourn",t:"وفاة السيدة خديجة (ع)"},
+    {m:9,d:15,k:"joy",t:"مولد الإمام الحسن المجتبى (ع)"},
+    {m:9,d:19,k:"mourn",t:"ليلة القدر الأولى — ضربة الإمام علي (ع)"},
+    {m:9,d:21,k:"mourn",t:"استشهاد أمير المؤمنين علي (ع)"},
+    {m:9,d:23,k:"info",t:"ليلة القدر الكبرى"},
+    {m:10,d:1,k:"joy",t:"عيد الفطر المبارك"},
+    {m:10,d:25,k:"mourn",t:"استشهاد الإمام الصادق (ع)"},
+    {m:11,d:1,k:"joy",t:"مولد السيدة فاطمة المعصومة (ع)"},
+    {m:11,d:11,k:"joy",t:"مولد الإمام الرضا (ع)"},
+    {m:11,d:"last",k:"mourn",t:"استشهاد الإمام الجواد (ع)"},
+    {m:12,d:7,k:"mourn",t:"استشهاد الإمام الباقر (ع)"},
+    {m:12,d:9,k:"info",t:"يوم عرفة"},
+    {m:12,d:10,k:"joy",t:"عيد الأضحى المبارك"},
+    {m:12,d:15,k:"joy",t:"مولد الإمام الهادي (ع)"},
+    {m:12,d:18,k:"joy",t:"عيد الغدير الأغر"},
+    {m:12,d:24,k:"joy",t:"يوم المباهلة"},
+  ];
+
+  // ---------- state ----------
+  const LS = "leavePlanner.v1";
+  const def = {leaves:[], weekend:[5,6], jOffset:0, oOffset:0, overrides:{}, emp:{name:"",no:"",dept:"",mail:""}, showHijri:"1"};
+  let S;
+  try { S = Object.assign({}, def, JSON.parse(localStorage.getItem(LS) || "{}")); } catch(e){ S = {...def}; }
+  const save = () => localStorage.setItem(LS, JSON.stringify(S));
+
+  const now = new Date();
+  let view = {y: now.getFullYear(), m: now.getMonth()};
+  let mode = "leave";
+  let pending = null; // start key while selecting
+
+  // ---------- date utils (UTC-noon based) ----------
+  const mk = (y,m,d) => new Date(Date.UTC(y,m,d,12));
+  const key = dt => dt.toISOString().slice(0,10);
+  const fromKey = k => new Date(k+"T12:00:00Z");
+  const addDays = (dt,n) => new Date(dt.getTime() + n*864e5);
+  const todayKey = key(mk(now.getFullYear(), now.getMonth(), now.getDate()));
+
+  const hFmt = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura-nu-latn",{timeZone:"UTC",day:"numeric",month:"numeric",year:"numeric"});
+  const hCache = new Map();
+  function rawHijri(dt){
+    const k = key(dt);
+    if (hCache.has(k)) return hCache.get(k);
+    const p = {}; hFmt.formatToParts(dt).forEach(x => p[x.type] = x.value);
+    const r = {y:+p.year.replace(/\D/g,""), m:+p.month, d:+p.day};
+    hCache.set(k, r); return r;
+  }
+  // offset +1 => the Hijri date is one day "later" (month starts one day after)
+  const hijri = (dt, off) => rawHijri(addDays(dt, -off));
+  const isLastOfHMonth = (dt, off) => hijri(addDays(dt,1), off).m !== hijri(dt, off).m;
+
+  // ---------- day info ----------
+  const infoCache = new Map();
+  function dayInfo(k){
+    if (infoCache.has(k)) return infoCache.get(k);
+    const dt = fromKey(k);
+    const gm = dt.getUTCMonth()+1, gd = dt.getUTCDate(), wd = dt.getUTCDay();
+    const hj = hijri(dt, S.jOffset), ho = hijri(dt, S.oOffset);
+    const hjLast = isLastOfHMonth(dt, S.jOffset);
+    const official = [];
+    OFFICIAL_G.forEach(h => { if (h.m===gm && h.d===gd) official.push(h.t); });
+    OFFICIAL_H.forEach(h => { if (h.m===ho.m && h.d===ho.d) official.push(h.t); });
+    const ov = S.overrides[k];
+    let isHoliday = official.length > 0;
+    if (ov === "add") { isHoliday = true; if (!official.length) official.push("عطلة رسمية (مضافة يدويًا)"); }
+    if (ov === "remove") isHoliday = false;
+    const shia = SHIA.filter(e => e.m===hj.m && (e.d===hj.d || (e.d==="last" && hjLast)));
+    const weekend = S.weekend.includes(wd);
+    const r = {k, dt, wd, gd, gm, hj, official, isHoliday, manual: !!ov, shia, weekend, work: !weekend && !isHoliday};
+    infoCache.set(k, r); return r;
+  }
+  const resetCache = () => infoCache.clear();
+
+  // ---------- formatting ----------
+  const gStr = dt => `${dt.getUTCDate()} ${G_MONTHS[dt.getUTCMonth()]} ${dt.getUTCFullYear()}`;
+  const hStr = dt => { const h = hijri(dt, S.jOffset); return `${h.d} ${H_MONTHS[h.m-1]} ${h.y}هـ`; };
+  const dayName = dt => DAYS[dt.getUTCDay()];
+  function daysWord(n){
+    if (n===1) return "يوم واحد";
+    if (n===2) return "يومان";
+    if (n>=3 && n<=10) return `${n} أيام`;
+    return `${n} يومًا`;
+  }
+
+  // ---------- leaves ----------
+  const TYPES = ["إجازة سنوية","إجازة طارئة","إجازة مرضية","إجازة بدون راتب","إجازة أخرى"];
+  function rangeStats(a,b){
+    let work=0, wk=0, hol=0, total=0; const hols=[];
+    for (let d=fromKey(a); key(d)<=b; d=addDays(d,1)){
+      const i = dayInfo(key(d)); total++;
+      if (i.work) work++; else if (i.isHoliday){ hol++; hols.push(i); } else wk++;
+    }
+    return {work, wk, hol, total, hols};
+  }
+  const sorted = () => [...S.leaves].sort((x,y)=> x.from.localeCompare(y.from));
+  function leaveOf(k){ return S.leaves.find(l => k>=l.from && k<=l.to); }
+  function overlaps(a,b){ return S.leaves.some(l => !(b<l.from || a>l.to)); }
+
+  // ---------- render ----------
+  const $ = id => document.getElementById(id);
+  const grid = $("grid");
+
+  function renderHeader(){
+    const t = mk(now.getFullYear(), now.getMonth(), now.getDate());
+    $("todayBox").innerHTML = `اليوم: <b>${dayName(t)}</b> ${gStr(t)}<br>${hStr(t)}`;
+  }
+
+  function renderSelectors(){
+    $("monthSel").innerHTML = G_MONTHS.map((m,i)=>`<option value="${i}" ${i===view.m?"selected":""}>${m}</option>`).join("");
+    let ys = ""; for (let y=now.getFullYear()-2; y<=now.getFullYear()+5; y++) ys += `<option ${y===view.y?"selected":""}>${y}</option>`;
+    $("yearSel").innerHTML = ys;
+  }
+
+  function renderHint(){
+    if (mode==="holiday") $("hint").innerHTML = "انقر على أي يوم <b>لإضافته أو إزالته</b> كعطلة رسمية (مثلاً عند اختلاف موعد العيد أو إعلان عطلة تعويضية).";
+    else if (pending) $("hint").innerHTML = `تم اختيار البداية: <b>${dayName(fromKey(pending))} ${gStr(fromKey(pending))}</b> — الآن انقر على <b>يوم النهاية</b> (أو على نفس اليوم لإجازة يوم واحد). اضغط Esc للإلغاء.`;
+    else $("hint").innerHTML = "انقر على <b>يوم البداية</b> ثم على <b>يوم النهاية</b> لإضافة إجازة. انقر على إجازة موجودة لحذفها.";
+  }
+
+  function renderCalendar(){
+    const narrow = innerWidth < 640;
+    $("dows").innerHTML = Array.from({length:7},(_,i)=>{ const n = DAYS[(i+WEEK_START)%7]; return `<div class="dow">${narrow ? n.replace("ال","") : n}</div>`; }).join("");
+    const first = mk(view.y, view.m, 1);
+    const lead = (first.getUTCDay() - WEEK_START + 7) % 7;
+    const start = addDays(first, -lead);
+    const daysInMonth = new Date(Date.UTC(view.y, view.m+1, 0)).getUTCDate();
+    const cells = Math.ceil((lead + daysInMonth)/7)*7;
+
+    $("mTitle").textContent = `${G_MONTHS[view.m]} ${view.y}`;
+    const h1 = hijri(first, S.jOffset), h2 = hijri(mk(view.y, view.m, daysInMonth), S.jOffset);
+    $("hTitle").textContent = h1.m===h2.m ? `${H_MONTHS[h1.m-1]} ${h1.y}هـ` :
+      `${H_MONTHS[h1.m-1]}${h1.y!==h2.y?" "+h1.y+"هـ":""} – ${H_MONTHS[h2.m-1]} ${h2.y}هـ`;
+
+    let html = "";
+    for (let i=0;i<cells;i++){
+      const dt = addDays(start,i), k = key(dt), inf = dayInfo(k);
+      const cls = ["day"];
+      if (dt.getUTCMonth()!==view.m) cls.push("out");
+      if (inf.weekend) cls.push("weekend");
+      if (inf.isHoliday) cls.push("holiday");
+      if (inf.manual) cls.push("manual");
+      if (k===todayKey) cls.push("today");
+      const lv = leaveOf(k);
+      if (lv){ cls.push("leave"); if (inf.work) cls.push("work"); if (k===lv.from) cls.push("leave-start"); if (k===lv.to) cls.push("leave-end"); }
+      if (pending && k===pending) cls.push("pending");
+
+      const evs = [];
+      inf.official.forEach(t => evs.push({c: inf.isHoliday ? "off" : "", t}));
+      inf.shia.forEach(e => { if (!(inf.isHoliday && (e.k==="info" || e.t.startsWith("عاشوراء") || e.t.startsWith("تاسوعاء") || e.t.startsWith("عيد")))) evs.push({c:e.k==="info"?"":e.k, t:e.t}); });
+      const showH = inf.hj.d===1 || i===0 || dt.getUTCDate()===1;
+      const dotColor = inf.isHoliday ? "var(--holiday)" : (inf.shia[0] ? (inf.shia[0].k==="mourn"?"var(--mourn)":"var(--joy)") : "");
+      html += `<div class="${cls.join(" ")}" data-k="${k}">
+        <div class="top"><span class="gd">${inf.gd}</span><span class="hd">${inf.hj.d}</span></div>
+        ${showH ? `<div class="hm">${H_MONTHS[inf.hj.m-1]}</div>` : ""}
+        ${evs.slice(0,2).map(e=>`<div class="ev ${e.c}">${e.t}</div>`).join("")}
+        ${evs.length>2?`<div class="more">+${evs.length-2}</div>`:""}
+        ${dotColor?`<i class="dot" style="background:${dotColor}"></i>`:""}
+        ${lv ? `<span class="badge">${sorted().indexOf(lv)+1}</span>` : ""}
+      </div>`;
+    }
+    grid.innerHTML = html;
+
+    // month events list
+    const items = [];
+    for (let d=1; d<=daysInMonth; d++){
+      const inf = dayInfo(key(mk(view.y, view.m, d)));
+      const lab = `${dayName(inf.dt)} ${d}/${view.m+1} · ${inf.hj.d} ${H_MONTHS[inf.hj.m-1]}`;
+      if (inf.isHoliday) inf.official.forEach(t => items.push(`<li class="off"><span class="d">${lab}</span><span class="t">${t} (عطلة)</span></li>`));
+      inf.shia.forEach(e => items.push(`<li class="${e.k}"><span class="d">${lab}</span><span class="t">${e.t}</span></li>`));
+    }
+    $("events").innerHTML = items.join("") || `<li class="small">لا توجد مناسبات هذا الشهر</li>`;
+  }
+
+  function renderLeaves(){
+    const L = sorted();
+    let total = 0;
+    if (!L.length){ $("leaves").innerHTML = `<div class="empty">لم تحدد أي إجازة بعد.<br>انقر على يومين في التقويم لتحديد إجازة.</div>`; }
+    else $("leaves").innerHTML = L.map((l,i)=>{
+      const s = rangeStats(l.from, l.to); total += s.work;
+      const a = fromKey(l.from), b = fromKey(l.to);
+      const range = l.from===l.to ? `${dayName(a)} ${gStr(a)}` : `من ${dayName(a)} ${gStr(a)}<br>إلى ${dayName(b)} ${gStr(b)}`;
+      const excl = [];
+      if (s.wk) excl.push(`${s.wk} عطلة أسبوعية`);
+      if (s.hol) excl.push(`${s.hol} عطلة رسمية`);
+      return `<div class="leave-item">
+        <div class="num">${i+1}</div>
+        <div class="body">${range}
+          <div><b>${daysWord(s.work)} دوام</b> <span class="sub">من أصل ${daysWord(s.total)}${excl.length?" (مستثنى: "+excl.join("، ")+")":""}</span></div>
+          <select data-type="${l.id}">${TYPES.map(t=>`<option ${t===l.type?"selected":""}>${t}</option>`).join("")}</select>
+        </div>
+        <button class="btn sm danger" data-del="${l.id}" title="حذف">✕</button>
+      </div>`;
+    }).join("");
+    $("total").textContent = total;
+    renderText();
+  }
+
+  function renderText(){
+    const L = sorted();
+    const showH = S.showHijri === "1";
+    const fmt = dt => `${dayName(dt)} ${gStr(dt)}${showH ? ` (${hStr(dt)})` : ""}`;
+    const e = S.emp;
+    let total = 0;
+    const lines = [];
+    lines.push("السادة / الإدارة المحترمين،");
+    lines.push("تحية طيبة وبعد،");
+    lines.push("");
+    if (!L.length){ lines.push("أرجو التكرم بالموافقة على الإجازة ..."); }
+    else {
+      lines.push(L.length===1 ? "أرجو التكرم بالموافقة على طلب الإجازة التالية:" : "أرجو التكرم بالموافقة على طلب الإجازات التالية:");
+      lines.push("");
+      L.forEach((l,i) => {
+        const s = rangeStats(l.from, l.to); total += s.work;
+        const a = fromKey(l.from), b = fromKey(l.to);
+        lines.push(`${i+1}. ${l.type || "إجازة"}:`);
+        if (l.from===l.to) lines.push(`   يوم ${fmt(a)}`);
+        else { lines.push(`   من: ${fmt(a)}`); lines.push(`   إلى: ${fmt(b)}`); }
+        let note = `   عدد أيام الدوام: ${daysWord(s.work)}`;
+        if (s.hols.length){
+          const names = [...new Set(s.hols.map(h => h.official[0]))].join("، ");
+          note += ` (لا تشمل عطلة: ${names})`;
+        }
+        lines.push(note);
+        lines.push("");
+      });
+      lines.push(`إجمالي أيام الإجازة المطلوبة: ${daysWord(total)} دوام.`);
+      const back = addDays(fromKey(L[L.length-1].to), 1);
+      let r = back; for (let n=0; n<60 && !dayInfo(key(r)).work; n++) r = addDays(r,1);
+      lines.push(`تاريخ العودة للدوام: ${fmt(r)}.`);
+    }
+    lines.push("");
+    lines.push("وتفضلوا بقبول فائق الاحترام والتقدير،");
+    lines.push("");
+    if (e.name) lines.push(e.name);
+    if (e.no) lines.push(`الرقم الوظيفي: ${e.no}`);
+    if (e.dept) lines.push(`القسم: ${e.dept}`);
+    $("out").value = lines.join("\n");
+  }
+
+  function renderAll(){ renderSelectors(); renderHint(); renderCalendar(); renderLeaves(); }
+
+  // ---------- interactions ----------
+  function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("show"),2200); }
+
+  grid.addEventListener("click", ev => {
+    const cell = ev.target.closest(".day"); if (!cell) return;
+    const k = cell.dataset.k;
+    if (mode==="holiday"){
+      const base = (() => { const o = S.overrides[k]; delete S.overrides[k]; resetCache(); const b = dayInfo(k).isHoliday; if (o) S.overrides[k]=o; return b; })();
+      if (S.overrides[k]) delete S.overrides[k];
+      else S.overrides[k] = base ? "remove" : "add";
+      resetCache(); save(); renderCalendar(); renderLeaves();
+      toast(dayInfo(k).isHoliday ? "تم تعيين اليوم عطلة رسمية" : "تم إلغاء العطلة الرسمية لهذا اليوم");
+      return;
+    }
+    if (!pending){
+      const ex = leaveOf(k);
+      if (ex){
+        if (confirm("حذف هذه الإجازة؟")){ S.leaves = S.leaves.filter(l=>l!==ex); save(); renderCalendar(); renderLeaves(); }
+        return;
+      }
+      pending = k;
+    } else {
+      let a = pending, b = k; if (b<a) [a,b]=[b,a];
+      pending = null;
+      if (overlaps(a,b)){ toast("هذه الفترة تتداخل مع إجازة محددة مسبقًا"); }
+      else {
+        const s = rangeStats(a,b);
+        S.leaves.push({id: Date.now().toString(36), from:a, to:b, type: TYPES[0]});
+        save();
+        toast(s.work ? `أُضيفت إجازة: ${daysWord(s.work)} دوام` : "تنبيه: الفترة المختارة لا تحتوي أيام دوام");
+      }
+    }
+    renderHint(); renderCalendar(); renderLeaves();
+  });
+
+  // hover preview + tooltip
+  const tip = $("tip");
+  const canHover = matchMedia("(hover:hover)").matches;
+  grid.addEventListener("mousemove", ev => {
+    if (!canHover) return;
+    const cell = ev.target.closest(".day");
+    if (!cell){ tip.style.display="none"; return; }
+    const inf = dayInfo(cell.dataset.k);
+    let h = `<b>${dayName(inf.dt)} ${gStr(inf.dt)}</b><br>${hStr(inf.dt)}`;
+    if (inf.isHoliday) h += `<br><span style="color:#ff9a8f">● ${inf.official.join("، ")}</span>`;
+    else if (inf.weekend) h += `<br>عطلة أسبوعية`;
+    inf.shia.forEach(e => h += `<br>• ${e.t}`);
+    if (pending){
+      let a=pending,b=cell.dataset.k; if(b<a)[a,b]=[b,a];
+      h += `<hr style="border:0;border-top:1px solid #555;margin:6px 0">أيام الدوام في الفترة: <b>${rangeStats(a,b).work}</b>`;
+      grid.querySelectorAll(".day").forEach(c => c.classList.toggle("preview", c.dataset.k>=a && c.dataset.k<=b));
+    }
+    tip.innerHTML = h; tip.style.display = "block";
+    const x = Math.min(ev.clientX + 14, window.innerWidth - 280);
+    tip.style.left = x+"px"; tip.style.top = (ev.clientY + 16)+"px";
+  });
+  grid.addEventListener("mouseleave", () => { tip.style.display="none"; grid.querySelectorAll(".preview").forEach(c=>c.classList.remove("preview")); });
+
+  document.addEventListener("keydown", e => { if (e.key==="Escape" && pending){ pending=null; renderHint(); renderCalendar(); } });
+
+  $("leaves").addEventListener("click", e => {
+    const id = e.target.dataset.del; if (!id) return;
+    S.leaves = S.leaves.filter(l=>l.id!==id); save(); renderCalendar(); renderLeaves();
+  });
+  $("leaves").addEventListener("change", e => {
+    const id = e.target.dataset.type; if (!id) return;
+    const l = S.leaves.find(x=>x.id===id); l.type = e.target.value; save(); renderText();
+  });
+  $("clearAll").onclick = () => { if (S.leaves.length && confirm("مسح كل الإجازات المحددة؟")){ S.leaves=[]; save(); renderCalendar(); renderLeaves(); } };
+
+  const go = (dm) => { view.m += dm; if (view.m<0){view.m=11;view.y--;} if (view.m>11){view.m=0;view.y++;} renderSelectors(); renderCalendar(); };
+  $("prev").onclick = () => go(-1);
+  $("next").onclick = () => go(1);
+  $("todayBtn").onclick = () => { view = {y: now.getFullYear(), m: now.getMonth()}; renderSelectors(); renderCalendar(); };
+  $("monthSel").onchange = e => { view.m = +e.target.value; renderCalendar(); };
+  $("yearSel").onchange = e => { view.y = +e.target.value; renderCalendar(); };
+
+  $("modes").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    mode = b.dataset.mode; pending = null;
+    [...$("modes").children].forEach(x => x.classList.toggle("on", x===b));
+    renderHint(); renderCalendar();
+  });
+
+  // employee fields
+  [["empName","name"],["empNo","no"],["empDept","dept"],["mgrEmail","mail"]].forEach(([id,f]) => {
+    $(id).value = S.emp[f] || "";
+    $(id).addEventListener("input", e => { S.emp[f] = e.target.value; save(); renderText(); });
+  });
+  $("showHijri").value = S.showHijri;
+  $("showHijri").onchange = e => { S.showHijri = e.target.value; save(); renderText(); };
+
+  $("copyBtn").onclick = async () => {
+    const txt = $("out").value;
+    try { await navigator.clipboard.writeText(txt); }
+    catch(e){ $("out").select(); document.execCommand("copy"); }
+    toast("تم نسخ النص ✓");
+  };
+  $("mailBtn").onclick = () => {
+    const subj = "طلب إجازة" + (S.emp.name ? " - " + S.emp.name : "");
+    location.href = `mailto:${encodeURIComponent(S.emp.mail||"")}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent($("out").value)}`;
+  };
+
+  // settings
+  $("weekendChk").innerHTML = DAYS.map((d,i)=>`<label><input type="checkbox" value="${i}" ${S.weekend.includes(i)?"checked":""}> ${d}</label>`).join("");
+  $("weekendChk").addEventListener("change", () => {
+    S.weekend = [...$("weekendChk").querySelectorAll("input:checked")].map(x=>+x.value);
+    save(); resetCache(); renderCalendar(); renderLeaves();
+  });
+  const offOpts = v => [-2,-1,0,1,2].map(n=>`<option value="${n}" ${n===v?"selected":""}>${n>0?"+"+n:n}</option>`).join("");
+  $("jOffset").innerHTML = offOpts(S.jOffset);
+  $("oOffset").innerHTML = offOpts(S.oOffset);
+  $("jOffset").onchange = e => { S.jOffset = +e.target.value; save(); resetCache(); renderAll(); renderHeader(); };
+  $("oOffset").onchange = e => { S.oOffset = +e.target.value; save(); resetCache(); renderAll(); };
+  $("resetOverrides").onclick = () => { if (confirm("إلغاء كل التعديلات اليدوية على العطل الرسمية؟")){ S.overrides = {}; save(); resetCache(); renderAll(); } };
+
+  renderHeader();
+  renderAll();
+})();
+</script>
+</body>
+</html>
