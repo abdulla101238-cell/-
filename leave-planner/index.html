@@ -29,6 +29,10 @@
   header .dept{margin:4px 0 0;font-size:1rem;color:var(--brand);font-weight:700}
   .today{margin-top:8px;font-size:.88rem;color:var(--muted)}
 
+  .calsw{display:flex;gap:6px;background:#fff;border-radius:18px;padding:6px;margin:14px 0 0;box-shadow:0 2px 12px rgba(20,30,50,.06)}
+  .calsw .lbl{align-self:center;font-weight:800;font-size:.95rem;padding:0 8px;color:var(--muted);flex:none}
+  .calsw button{flex:1;height:56px;border:2px solid transparent;border-radius:14px;background:var(--bg);font-size:1.15rem;font-weight:800;color:var(--muted)}
+  .calsw button.on{background:var(--brand);color:#fff}
   .card{background:var(--card);border-radius:18px;box-shadow:0 2px 12px rgba(20,30,50,.06);padding:16px;margin:14px 0}
   .step{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:1.15rem;font-weight:800}
   .step i{font-style:normal;background:var(--brand);color:#fff;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1rem;flex:none}
@@ -132,6 +136,12 @@
 
 <div class="wrap">
 
+  <div class="calsw" id="calSw">
+    <span class="lbl">التقويم:</span>
+    <button data-cal="jaafari">الجعفري</button>
+    <button data-cal="sunni">السني</button>
+  </div>
+
   <!-- 1. calendar -->
   <section class="card">
     <div class="step"><i>1</i>اختر أيام الإجازة</div>
@@ -151,8 +161,9 @@
       <span><i class="sw" style="background:var(--leave);border-color:var(--leave)"></i>إجازتك</span>
       <span><i class="sw" style="background:var(--holiday-soft);border-color:#f2b3ac"></i>عطلة رسمية</span>
       <span><i class="sw" style="background:var(--weekend)"></i>جمعة وسبت</span>
-      <span><i class="dt" style="background:var(--mourn)"></i>وفاة</span>
-      <span><i class="dt" style="background:var(--joy)"></i>مولد</span>
+      <span class="lg-j"><i class="dt" style="background:var(--mourn)"></i>وفاة</span>
+      <span class="lg-j"><i class="dt" style="background:var(--joy)"></i>مولد</span>
+      <span class="lg-s"><i class="dt" style="background:var(--joy)"></i>مناسبة</span>
     </div>
 
     <div class="events-title">مناسبات الشهر</div>
@@ -182,11 +193,11 @@
       <div class="chk" id="weekendChk"></div>
     </div>
     <div class="field">
-      <label>تعديل التاريخ الهجري (يوم)</label>
+      <label>تعديل التاريخ الهجري الجعفري (يوم)</label>
       <select class="sel" id="jOffset"></select>
     </div>
     <div class="field">
-      <label>تعديل مواعيد العطل الهجرية الرسمية (يوم)</label>
+      <label>تعديل التاريخ الهجري السني والعطل الرسمية (يوم)</label>
       <select class="sel" id="oOffset"></select>
     </div>
     <div class="field">
@@ -227,6 +238,18 @@
     {m:10,d:1,t:"عيد الفطر"},{m:10,d:2,t:"عيد الفطر"},{m:10,d:3,t:"عيد الفطر"},
     {m:12,d:9,t:"يوم عرفة"},
     {m:12,d:10,t:"عيد الأضحى"},{m:12,d:11,t:"عيد الأضحى"},{m:12,d:12,t:"عيد الأضحى"},
+  ];
+  const SUNNI = [
+    {m:1,d:1,k:"info",t:"رأس السنة الهجرية"},
+    {m:1,d:10,k:"info",t:"يوم عاشوراء"},
+    {m:3,d:12,k:"joy",t:"المولد النبوي الشريف"},
+    {m:7,d:27,k:"joy",t:"ذكرى الإسراء والمعراج"},
+    {m:8,d:15,k:"info",t:"ليلة النصف من شعبان"},
+    {m:9,d:1,k:"info",t:"بداية شهر رمضان المبارك"},
+    {m:9,d:27,k:"info",t:"ليلة القدر"},
+    {m:10,d:1,k:"joy",t:"عيد الفطر المبارك"},
+    {m:12,d:9,k:"info",t:"يوم عرفة"},
+    {m:12,d:10,k:"joy",t:"عيد الأضحى المبارك"},
   ];
   const SHIA = [
     {m:1,d:2,k:"mourn",t:"وصول الإمام الحسين (ع) إلى كربلاء"},
@@ -275,7 +298,7 @@
 
   // ---------- state ----------
   const LS = "leavePlanner.v1";
-  const def = {leaves:[], weekend:[5,6], jOffset:0, oOffset:0, overrides:{}, emp:{name:"",no:"",mail:""}, showHijri:"1"};
+  const def = {leaves:[], weekend:[5,6], jOffset:0, oOffset:0, overrides:{}, emp:{name:"",no:"",mail:""}, showHijri:"1", cal:"jaafari"};
   let S;
   try { S = Object.assign({}, def, JSON.parse(localStorage.getItem(LS) || "{}")); } catch(e){ S = {...def}; }
   S.emp = Object.assign({}, def.emp, S.emp);
@@ -301,6 +324,7 @@
     hCache.set(k, r); return r;
   }
   const hijri = (dt, off) => rawHijri(addDays(dt, -off));
+  const hOff = () => S.cal==="sunni" ? S.oOffset : S.jOffset;
   const isLastOfHMonth = (dt, off) => hijri(addDays(dt,1), off).m !== hijri(dt, off).m;
 
   const infoCache = new Map();
@@ -308,7 +332,7 @@
     if (infoCache.has(k)) return infoCache.get(k);
     const dt = fromKey(k);
     const gm = dt.getUTCMonth()+1, gd = dt.getUTCDate(), wd = dt.getUTCDay();
-    const hj = hijri(dt, S.jOffset), ho = hijri(dt, S.oOffset);
+    const hj = hijri(dt, hOff()), ho = hijri(dt, S.oOffset);
     const official = [];
     OFFICIAL_G.forEach(h => { if (h.m===gm && h.d===gd) official.push(h.t); });
     OFFICIAL_H.forEach(h => { if (h.m===ho.m && h.d===ho.d) official.push(h.t); });
@@ -316,8 +340,8 @@
     let isHoliday = official.length > 0;
     if (ov === "add"){ isHoliday = true; if (!official.length) official.push("عطلة رسمية"); }
     if (ov === "remove") isHoliday = false;
-    const last = isLastOfHMonth(dt, S.jOffset);
-    const shia = SHIA.filter(e => e.m===hj.m && (e.d===hj.d || (e.d==="last" && last)));
+    const last = isLastOfHMonth(dt, hOff());
+    const shia = (S.cal==="sunni" ? SUNNI : SHIA).filter(e => e.m===hj.m && (e.d===hj.d || (e.d==="last" && last)));
     const weekend = S.weekend.includes(wd);
     const r = {k, dt, wd, gd, hj, official, isHoliday, manual:!!ov, shia, weekend, work: !weekend && !isHoliday};
     infoCache.set(k, r); return r;
@@ -325,7 +349,7 @@
   const resetCache = () => infoCache.clear();
 
   const gStr = dt => `${dt.getUTCDate()} ${G_MONTHS[dt.getUTCMonth()]} ${dt.getUTCFullYear()}`;
-  const hStr = dt => { const h = hijri(dt, S.jOffset); return `${h.d} ${H_MONTHS[h.m-1]} ${h.y}هـ`; };
+  const hStr = dt => { const h = hijri(dt, hOff()); return `${h.d} ${H_MONTHS[h.m-1]} ${h.y}هـ`; };
   const dayName = dt => DAYS[dt.getUTCDay()];
   const daysWord = n => n===1 ? "يوم واحد" : n===2 ? "يومان" : (n>=3 && n<=10) ? `${n} أيام` : `${n} يومًا`;
 
@@ -371,7 +395,7 @@
     const start = addDays(first, -lead);
 
     $("mTitle").textContent = `${G_MONTHS[view.m]} ${view.y}`;
-    const h1 = hijri(first, S.jOffset), h2 = hijri(mk(view.y, view.m, dim), S.jOffset);
+    const h1 = hijri(first, hOff()), h2 = hijri(mk(view.y, view.m, dim), hOff());
     $("hTitle").textContent = h1.m===h2.m ? `${H_MONTHS[h1.m-1]} ${h1.y}هـ` : `${H_MONTHS[h1.m-1]} – ${H_MONTHS[h2.m-1]} ${h2.y}هـ`;
 
     let html = "";
@@ -516,7 +540,18 @@
   $("jOffset").innerHTML = opts(S.jOffset);
   $("oOffset").innerHTML = opts(S.oOffset);
   $("jOffset").onchange = e => { S.jOffset=+e.target.value; save(); resetCache(); renderAll(); renderHeader(); };
-  $("oOffset").onchange = e => { S.oOffset=+e.target.value; save(); resetCache(); renderAll(); };
+  $("oOffset").onchange = e => { S.oOffset=+e.target.value; save(); resetCache(); renderAll(); renderHeader(); };
+  function applyCal(){
+    [...$("calSw").querySelectorAll("button")].forEach(b => b.classList.toggle("on", b.dataset.cal===S.cal));
+    document.querySelectorAll(".lg-j").forEach(x => x.style.display = S.cal==="sunni" ? "none" : "");
+    document.querySelectorAll(".lg-s").forEach(x => x.style.display = S.cal==="sunni" ? "" : "none");
+  }
+  $("calSw").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b || b.dataset.cal===S.cal) return;
+    S.cal = b.dataset.cal; save(); resetCache(); applyCal(); renderHeader(); renderAll();
+    toast(S.cal==="sunni" ? "تم اختيار التقويم السني" : "تم اختيار التقويم الجعفري");
+  });
+  applyCal();
   $("showHijri").value = S.showHijri;
   $("showHijri").onchange = e => { S.showHijri=e.target.value; save(); renderText(); };
   $("clearAll").onclick = () => { if (S.leaves.length && confirm("مسح كل الإجازات؟")){ S.leaves=[]; save(); renderAll(); } };
