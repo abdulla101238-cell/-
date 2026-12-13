@@ -263,10 +263,7 @@ function ResultOverlay({ r, lang, tt, onClose, showDuration }) {
             </div>
             {isIn && r.lateMinutes > 0 && <div className="mt-3 text-sm font-semibold text-bad-500">{tt('kiosk_lateBy')}: {durLong(r.lateMinutes, lang)}</div>}
             {!isIn && showDuration && (
-              <div className="mt-5 grid grid-cols-2 gap-3">
-                <div className="rounded-2xl bg-navy-50 p-4 dark:bg-navy-800"><div className="text-xs text-navy-400">{tt('kiosk_session')}</div><div className="mt-1 text-xl font-bold">{durLong(r.sessionMinutes, lang)}</div></div>
-                <div className="rounded-2xl bg-gold-50 p-4 dark:bg-gold-400/10"><div className="text-xs text-gold-700 dark:text-gold-300">{tt('kiosk_dayTotal')}</div><div className="mt-1 text-xl font-bold">{durLong(r.dayMinutes, lang)}</div></div>
-              </div>
+              <div className="mx-auto mt-5 max-w-xs rounded-2xl bg-gold-50 p-4 dark:bg-gold-400/10"><div className="text-xs text-gold-700 dark:text-gold-300">{tt('kiosk_dayTotal')}</div><div className="mt-1 text-xl font-bold">{durLong(r.dayMinutes, lang)}</div></div>
             )}
             <div className="mt-5 text-lg text-navy-500 dark:text-navy-300">{tt(isIn ? 'kiosk_inMsg' : 'kiosk_outMsg')}</div>
             {r.pendingIncomplete > 0 && <div className="mt-3 rounded-xl bg-gold-50 p-3 text-sm font-semibold text-gold-700 dark:bg-gold-400/10 dark:text-gold-300">{tt('kiosk_pending')}</div>}

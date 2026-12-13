@@ -79,10 +79,10 @@ export default function Reports() {
   const columns = useMemo(() => {
     const pick = (...keys) => [C.index, ...keys.map((k) => C[k])];
     switch (effective) {
-      case 'daily': return pick('personal_no', 'name', 'subject', 'school', 'first_in', 'last_out', 'sessions', 'worked', 'overtime', 'late', 'early', 'dstatus');
-      case 'all': return pick('date', 'weekday', 'personal_no', 'name', 'subject', 'school', 'first_in', 'last_out', 'sessions', 'worked', 'overtime', 'late', 'early', 'dstatus');
+      case 'daily': return pick('personal_no', 'name', 'subject', 'school', 'first_in', 'last_out', 'worked', 'overtime', 'late', 'early', 'dstatus');
+      case 'all': return pick('date', 'weekday', 'personal_no', 'name', 'subject', 'school', 'first_in', 'last_out', 'worked', 'overtime', 'late', 'early', 'dstatus');
       case 'overtime': return pick('date', 'weekday', 'personal_no', 'name', 'subject', 'school', 'first_in', 'last_out', 'worked', 'overtime');
-      case 'teacher': return pick('date', 'weekday', 'first_in', 'last_out', 'sessions', 'worked', 'overtime', 'late', 'early', 'dstatus');
+      case 'teacher': return pick('date', 'weekday', 'first_in', 'last_out', 'worked', 'overtime', 'late', 'early', 'dstatus');
       case 'absence': return pick('date', 'weekday', 'personal_no', 'name', 'subject', 'school', 'kind', 'first_in', 'last_out', 'late', 'early');
       case 'totals': case 'final': return pick('personal_no', 'name', 'subject', 'school', 'present_days', 'absent_days', 'attendance_rate', 'tworked', 'avg', 'overtime_days', 'tovertime', 'late_days', 'tlate', 'early_days', 'tearly', 'incomplete');
       case 'present': return pick('personal_no', 'name', 'subject', 'school', 'since', 'elapsed');
@@ -239,7 +239,6 @@ function colDefs(t, lang) {
     last_out: timeCol('last_out', 'col_last_out', 'last_out'),
     check_in: timeCol('check_in', 'col_check_in', 'check_in'),
     check_out: timeCol('check_out', 'col_check_out', 'check_out'),
-    sessions: { key: 'sessions', label: t('col_sessions'), type: 'number' },
     worked: { key: 'worked', label: t('col_worked'), value: (r) => r.worked, exportValue: (r) => dur(r.worked), render: (r) => <span className="font-semibold tabular-nums">{r.status === 'absent' ? '—' : dur(r.worked)}</span> },
     tworked: { key: 'tworked', label: t('col_worked'), value: (r) => r.worked, exportValue: (r) => dur(r.worked), render: (r) => <span className="font-bold tabular-nums">{dur(r.worked)}</span> },
     minutes: { key: 'minutes', label: t('col_minutes'), value: (r) => r.minutes, exportValue: (r) => (r.minutes == null ? '' : dur(r.minutes)), render: (r) => (r.minutes == null ? '—' : dur(r.minutes)) },

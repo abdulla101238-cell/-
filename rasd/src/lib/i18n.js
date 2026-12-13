@@ -74,7 +74,7 @@ const D = {
   kiosk_currentlyIn: ['مسجل حضور منذ', 'Checked in since'], kiosk_notIn: ['غير مسجل حضور حالياً', 'Not checked in'],
   kiosk_inOk: ['تم تسجيل الحضور بنجاح', 'Checked in successfully'], kiosk_outOk: ['تم تسجيل الانصراف بنجاح', 'Checked out successfully'],
   kiosk_inMsg: ['نتمنى لكِ يوم عمل موفقاً', 'Have a productive day'], kiosk_outMsg: ['شكراً لجهودكم، في أمان الله', 'Thank you for your efforts. Goodbye'],
-  kiosk_session: ['مدة هذه الفترة', 'This session'], kiosk_dayTotal: ['إجمالي اليوم', 'Total today'], kiosk_lateBy: ['تأخير', 'Late by'],
+  kiosk_dayTotal: ['إجمالي ساعات اليوم', 'Total hours today'], kiosk_lateBy: ['تأخير', 'Late by'],
   kiosk_pending: ['لديك سجلات غير مكتملة، يرجى مراجعة المسؤول', 'You have incomplete records — please see the administrator'],
   kiosk_footer: ['نظام إدارة الحضور والانصراف', 'Attendance Management System'], kiosk_admin: ['الإدارة', 'Admin'],
   kiosk_exitTitle: ['الخروج من وضع الشاشة', 'Exit kiosk mode'], kiosk_exitBtn: ['خروج من وضع الشاشة', 'Exit kiosk'],
@@ -192,7 +192,7 @@ const D = {
   // columns
   col_date: ['التاريخ', 'Date'], col_weekday: ['اليوم', 'Day'], col_personal_no: ['الرقم الشخصي', 'Personal No.'], col_name: ['الاسم', 'Name'],
   col_school: ['المدرسة', 'School'], col_subject: ['المادة', 'Subject'], col_group_name: ['المجموعة', 'Group'], col_first_in: ['أول حضور', 'First in'],
-  col_last_out: ['آخر انصراف', 'Last out'], col_sessions: ['عدد الفترات', 'Sessions'], col_worked: ['ساعات العمل', 'Worked'], col_late: ['التأخير', 'Late'],
+  col_last_out: ['آخر انصراف', 'Last out'], col_worked: ['ساعات العمل', 'Worked'], col_late: ['التأخير', 'Late'],
   col_early: ['انصراف مبكر', 'Early leave'], col_status: ['الحالة', 'Status'], col_present_days: ['أيام الحضور', 'Days present'],
   col_absent_days: ['أيام الغياب', 'Days absent'], col_avg: ['متوسط اليوم', 'Daily avg'], col_late_days: ['أيام التأخير', 'Late days'],
   col_early_days: ['أيام الانصراف المبكر', 'Early days'], col_incomplete: ['غير مكتمل', 'Incomplete'], col_attendance_rate: ['نسبة الحضور', 'Attendance %'],
