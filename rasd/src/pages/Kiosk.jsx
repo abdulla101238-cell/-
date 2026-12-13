@@ -145,15 +145,15 @@ export default function Kiosk() {
       <div className="pointer-events-none absolute -top-40 start-1/2 size-[700px] -translate-x-1/2 rounded-full bg-gold-400/10 blur-3xl rtl:translate-x-1/2" />
 
       {/* header: logos & tools on the sides, school name centered */}
-      <header className="relative z-10 grid grid-cols-[1fr_auto_1fr] items-start gap-4 px-4 pt-4 md:px-8 md:pt-5">
+      <header className="relative z-10 grid grid-cols-[1fr_auto_1fr] items-start gap-4 px-4 pt-[clamp(.5rem,2vh,1.25rem)] md:px-8">
         <div className="flex items-center gap-3 justify-self-start">
           <OrgLogo src={pub && pub.ministryLogo} size={60} fallback={false} />
         </div>
         <div className="text-center text-white">
           <div className="text-sm font-medium text-gold-300 md:text-base">{name('ministryName')}</div>
-          <div className="mt-1 text-3xl font-extrabold leading-tight tracking-tight drop-shadow md:text-5xl">{name('schoolName')}</div>
-          <div className="mx-auto my-2 h-px w-48 bg-gradient-to-r from-transparent via-gold-400 to-transparent" />
-          <div className="text-base font-semibold text-gold-200 md:text-xl">{name('committeeName')}</div>
+          <div className="mt-1 text-3xl font-extrabold leading-tight tracking-tight drop-shadow md:text-[clamp(2rem,5.5vh,3rem)]">{name('schoolName')}</div>
+          <div className="mx-auto my-[clamp(.25rem,1vh,.5rem)] h-px w-48 bg-gradient-to-r from-transparent via-gold-400 to-transparent" />
+          <div className="text-base font-semibold text-gold-200 md:text-[clamp(1rem,2.6vh,1.25rem)]">{name('committeeName')}</div>
         </div>
         <div className="flex items-center gap-2 justify-self-end">
           <button onClick={() => setLang((l) => (l === 'en' ? 'ar' : 'en'))} className="flex h-9 items-center gap-1.5 rounded-xl bg-white/10 px-3 text-xs font-semibold text-white hover:bg-white/20"><Languages className="size-4" /><span className="hidden sm:inline">{lang === 'en' ? 'العربية' : 'English'}</span></button>
@@ -163,7 +163,7 @@ export default function Kiosk() {
         </div>
       </header>
 
-      <main className="relative z-10 flex flex-1 flex-col items-center justify-center gap-6 overflow-y-auto px-4 py-4 lg:flex-row lg:gap-16 lg:px-8">
+      <main className="relative z-10 flex flex-1 flex-col items-center justify-center gap-6 overflow-y-auto px-4 py-[clamp(.5rem,1.6vh,1rem)] lg:flex-row lg:gap-16 lg:px-8">
         {/* left: clock & welcome */}
         <section className="hidden max-w-md flex-1 flex-col items-center gap-7 lg:flex">
           <Clock lang={lang} />
@@ -181,14 +181,14 @@ export default function Kiosk() {
 
         {/* right: entry card */}
         <section className="w-full max-w-[460px]">
-          <div className="rounded-[28px] border border-white/10 bg-white p-6 shadow-2xl shadow-black/40 dark:bg-navy-900">
+          <div className="rounded-[28px] border border-white/10 bg-white p-[clamp(1rem,2.6vh,1.5rem)] shadow-2xl shadow-black/40 dark:bg-navy-900">
             <div className="mb-3 text-center lg:hidden"><Clock lang={lang} /></div>
             {noCycle && <div className="mb-3 flex items-center gap-2 rounded-xl bg-bad-500/10 p-3 text-sm font-medium text-bad-500"><AlertTriangle className="size-4" />{tt('kiosk_noCycle')}</div>}
             <div className="relative">
               <input ref={inputRef} readOnly value={id} placeholder={tt('kiosk_idPh')} dir="ltr"
-                className={`h-20 w-full rounded-2xl border-2 bg-navy-50/60 text-center text-4xl font-bold tracking-[.25em] text-navy-900 outline-none transition placeholder:text-xl placeholder:font-medium placeholder:tracking-normal placeholder:text-navy-300 dark:bg-navy-950 dark:text-white ${lookupErr ? 'border-bad-500' : info ? 'border-ok-500' : 'border-navy-100 focus:border-gold-400 dark:border-navy-700'}`} />
+                className={`h-[clamp(3.25rem,8.5vh,5rem)] w-full rounded-2xl border-2 bg-navy-50/60 text-center text-[clamp(1.75rem,4.6vh,2.25rem)] font-bold tracking-[.25em] text-navy-900 outline-none transition placeholder:text-xl placeholder:font-medium placeholder:tracking-normal placeholder:text-navy-300 dark:bg-navy-950 dark:text-white ${lookupErr ? 'border-bad-500' : info ? 'border-ok-500' : 'border-navy-100 focus:border-gold-400 dark:border-navy-700'}`} />
             </div>
-            <div className="mt-3 flex h-16 items-center justify-center rounded-2xl bg-navy-50/60 px-4 dark:bg-navy-950/60">
+            <div className="mt-[clamp(.5rem,1.4vh,.75rem)] flex h-[clamp(2.75rem,6.5vh,4rem)] items-center justify-center rounded-2xl bg-navy-50/60 px-4 dark:bg-navy-950/60">
               {info ? (
                 <div className="flex w-full items-center gap-3 animate-fade">
                   <div className="flex size-10 items-center justify-center rounded-full bg-navy-800 text-gold-400"><UserRound className="size-5" /></div>
@@ -206,22 +206,22 @@ export default function Kiosk() {
               )}
             </div>
 
-            <div className="mt-4 grid grid-cols-3 gap-2.5" dir="ltr">
+            <div className="mt-[clamp(.5rem,1.8vh,1rem)] grid grid-cols-3 gap-[clamp(.375rem,1.1vh,.625rem)]" dir="ltr">
               {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'clear', '0', 'back'].map((k) => (
                 <button key={k} onClick={() => press(k)}
-                  className={`h-16 rounded-2xl text-2xl font-bold transition active:scale-95 ${k === 'clear' ? 'bg-gold-100 text-gold-700 text-base hover:bg-gold-200 dark:bg-gold-400/15 dark:text-gold-300' : k === 'back' ? 'bg-navy-100 text-navy-700 hover:bg-navy-200 dark:bg-navy-800 dark:text-navy-100' : 'bg-navy-50 text-navy-900 hover:bg-navy-100 dark:bg-navy-800/70 dark:text-white dark:hover:bg-navy-700'}`}>
-                  {k === 'clear' ? tt('kiosk_clear') : k === 'back' ? <Delete className="mx-auto size-6 rtl:rotate-180" /> : k}
+                  className={`h-[clamp(2.75rem,8vh,4.75rem)] rounded-2xl text-[clamp(1.875rem,5.2vh,2.75rem)] font-extrabold transition active:scale-95 ${k === 'clear' ? 'bg-gold-100 text-gold-700 !text-lg hover:bg-gold-200 dark:bg-gold-400/15 dark:text-gold-300' : k === 'back' ? 'bg-navy-100 text-navy-700 hover:bg-navy-200 dark:bg-navy-800 dark:text-navy-100' : 'bg-navy-50 text-navy-900 hover:bg-navy-100 dark:bg-navy-800/70 dark:text-white dark:hover:bg-navy-700'}`}>
+                  {k === 'clear' ? tt('kiosk_clear') : k === 'back' ? <Delete className="mx-auto size-8 rtl:rotate-180" /> : k}
                 </button>
               ))}
             </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-3">
+            <div className="mt-[clamp(.5rem,1.8vh,1rem)] grid grid-cols-2 gap-3">
               <button onClick={() => act('in')} disabled={busy}
-                className={`flex h-20 items-center justify-center gap-2 rounded-2xl bg-ok-500 text-xl font-bold text-white shadow-lg shadow-ok-500/30 transition hover:bg-ok-600 active:scale-[.98] disabled:opacity-60 ${suggested === 'in' ? 'ring-4 ring-ok-500/40 ring-offset-2 dark:ring-offset-navy-900' : ''}`}>
+                className={`flex h-[clamp(3rem,8.5vh,5rem)] items-center justify-center gap-2 rounded-2xl bg-ok-500 text-xl font-bold text-white shadow-lg shadow-ok-500/30 transition hover:bg-ok-600 active:scale-[.98] disabled:opacity-60 ${suggested === 'in' ? 'ring-4 ring-ok-500/40 ring-offset-2 dark:ring-offset-navy-900' : ''}`}>
                 <LogIn className="size-6 rtl:rotate-180" />{tt('kiosk_checkIn')}
               </button>
               <button onClick={() => act('out')} disabled={busy}
-                className={`flex h-20 items-center justify-center gap-2 rounded-2xl bg-bad-500 text-xl font-bold text-white shadow-lg shadow-bad-500/30 transition hover:bg-bad-600 active:scale-[.98] disabled:opacity-60 ${suggested === 'out' ? 'ring-4 ring-bad-500/40 ring-offset-2 dark:ring-offset-navy-900' : ''}`}>
+                className={`flex h-[clamp(3rem,8.5vh,5rem)] items-center justify-center gap-2 rounded-2xl bg-bad-500 text-xl font-bold text-white shadow-lg shadow-bad-500/30 transition hover:bg-bad-600 active:scale-[.98] disabled:opacity-60 ${suggested === 'out' ? 'ring-4 ring-bad-500/40 ring-offset-2 dark:ring-offset-navy-900' : ''}`}>
                 <LogOut className="size-6 rtl:rotate-180" />{tt('kiosk_checkOut')}
               </button>
             </div>
@@ -229,7 +229,7 @@ export default function Kiosk() {
         </section>
       </main>
 
-      <footer className="relative z-10 flex items-center justify-center gap-3 pb-4 text-sm text-navy-200">
+      <footer className="relative z-10 flex items-center justify-center gap-3 pb-[clamp(.5rem,1.6vh,1rem)] text-sm text-navy-200">
         <RasdLogo size={26} />
         <span className="font-bold text-white">{(lang === 'en' ? pub && pub.systemNameEn : pub && pub.systemName) || t('appName')}</span>
         <span className="text-gold-400">|</span>
