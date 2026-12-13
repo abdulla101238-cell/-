@@ -163,7 +163,7 @@
   <section class="card">
     <div class="step"><i>2</i>إجازاتك</div>
     <div id="leaves"></div>
-    <div class="total"><span>مجموع أيام الدوام</span><span class="n" id="total">0</span></div>
+    <div class="total"><span>مجموع الأيام الفعلية</span><span class="n" id="total">0</span></div>
   </section>
 
   <!-- 3. text -->
@@ -332,6 +332,7 @@
   const dayName = dt => DAYS[dt.getUTCDay()];
   const daysWord = n => n===1 ? "يوم واحد" : n===2 ? "يومان" : (n>=3 && n<=10) ? `${n} أيام` : `${n} يومًا`;
 
+  const actualWord = n => n===1 ? "يوم فعلي واحد" : n===2 ? "يومان فعليان" : (n>=3 && n<=10) ? `${n} أيام فعلية` : `${n} يومًا فعليًا`;
   // ---------- leaves ----------
   const TYPES = ["إجازة سنوية","إجازة طارئة","إجازة مرضية","إجازة بدون راتب","إجازة أخرى"];
   function rangeStats(a,b){
@@ -412,7 +413,7 @@
         return `<div class="leave">
           <div class="n">${i+1}</div>
           <div class="b">${r}
-            <div class="w">${daysWord(s.work)} دوام</div>
+            <div class="w">${actualWord(s.work)}</div>
             ${s.off?`<div class="s">لا تُحسب ${daysWord(s.off)} عطلة${s.hols.length?" ("+s.hols.join("، ")+")":""}</div>`:""}
             <select data-type="${l.id}">${TYPES.map(t=>`<option ${t===l.type?"selected":""}>${t}</option>`).join("")}</select>
           </div>
@@ -437,9 +438,9 @@
         out.push(`${i+1}. ${l.type}:`);
         if (l.from===l.to) out.push(`   يوم ${fmt(a)}`);
         else out.push(`   من: ${fmt(a)}`, `   إلى: ${fmt(b)}`);
-        out.push(`   عدد أيام الدوام: ${daysWord(s.work)}${s.hols.length?` (لا تشمل عطلة: ${s.hols.join("، ")})`:""}`, "");
+        out.push(`   عدد الأيام الفعلية: ${actualWord(s.work)}${s.hols.length?` (لا تشمل عطلة: ${s.hols.join("، ")})`:""}`, "");
       });
-      out.push(`إجمالي أيام الإجازة: ${daysWord(total)} دوام.`);
+      out.push(`إجمالي الأيام الفعلية للإجازة: ${actualWord(total)}.`);
       let r = addDays(fromKey(L[L.length-1].to),1);
       for (let n=0; n<60 && !dayInfo(key(r)).work; n++) r = addDays(r,1);
       out.push(`تاريخ العودة للدوام: ${fmt(r)}.`);
@@ -478,7 +479,7 @@
       else {
         S.leaves.push({id:Date.now().toString(36), from:a, to:b, type:TYPES[0]}); save();
         const w = rangeStats(a,b).work;
-        toast(w ? `✓ تمت الإضافة: ${daysWord(w)} دوام` : "تنبيه: لا توجد أيام دوام في هذه الفترة");
+        toast(w ? `✓ تمت الإضافة: ${actualWord(w)}` : "تنبيه: لا توجد أيام فعلية في هذه الفترة");
       }
     }
     renderAll();
