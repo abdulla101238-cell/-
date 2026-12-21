@@ -116,15 +116,17 @@ export default function Settings() {
             <Button variant="danger" icon={Trash2} onClick={() => setWipe(true)}>{t('s_wipe')}</Button>
           </div>
           <SessionControls s={s} setS={setS} />
-          <div className="mt-4 flex items-center justify-between"><h4 className="flex items-center gap-2 text-sm font-bold"><Users className="size-4 text-gold-500" />{t('s_admins')}</h4><Button size="sm" icon={Plus} onClick={() => setNewAdmin({ full_name: '', username: '', password: '' })}>{t('s_addAdmin')}</Button></div>
+          <div className="mt-4 flex items-center justify-between"><h4 className="flex items-center gap-2 text-sm font-bold"><Users className="size-4 text-gold-500" />{t('s_admins')}</h4><Button size="sm" icon={Plus} onClick={() => setNewAdmin({ full_name: '', username: '', password: '', role: 'full' })}>{t('s_addAdmin')}</Button></div>
           <div className="mt-2 divide-y divide-navy-100 dark:divide-navy-800">
             {admins.map((a) => (
               <div key={a.id} className="flex items-center gap-3 py-2 text-sm">
                 <div className="flex size-8 items-center justify-center rounded-full bg-navy-800 text-xs font-bold text-gold-400">{a.full_name[0]}</div>
                 <div className="flex-1"><div className="font-semibold">{a.full_name} <span className="font-mono text-xs text-navy-400">@{a.username}</span></div><div className="text-[11px] text-navy-400">{t('s_lastLogin')}: {a.last_login ? fmtDateTime(a.last_login, lang) : '—'}</div></div>
+                {a.role === 'limited' && <Badge tone="gold">{t('role_limitedShort')}</Badge>}
                 <Badge tone={a.active ? 'green' : 'red'}>{a.active ? t('active') : t('inactive')}</Badge>
                 {a.id !== admin.id && <>
                   <Button size="sm" variant="ghost" onClick={() => setPw({ id: a.id, name: a.full_name })}>{t('s_resetPassword')}</Button>
+                  <Button size="sm" variant="ghost" onClick={async () => { await call('admins:update', a.id, { role: a.role === 'limited' ? 'full' : 'limited' }); toast(t('saved')); load(); }}>{a.role === 'limited' ? t('role_makeFull') : t('role_makeLimited')}</Button>
                   <Button size="sm" variant="ghost" onClick={async () => { await call('admins:update', a.id, { active: !a.active }); load(); }}>{a.active ? t('disable') : t('enable')}</Button>
                 </>}
               </div>
@@ -141,6 +143,11 @@ export default function Settings() {
           <Field label={t('fullName')} required><Input value={newAdmin.full_name} onChange={(e) => setNewAdmin({ ...newAdmin, full_name: e.target.value })} /></Field>
           <Field label={t('username')} required><Input dir="ltr" value={newAdmin.username} onChange={(e) => setNewAdmin({ ...newAdmin, username: e.target.value })} /></Field>
           <Field label={t('password')} required><Input type="password" value={newAdmin.password} onChange={(e) => setNewAdmin({ ...newAdmin, password: e.target.value })} /></Field>
+          <Field label={t('s_role')}>
+            <Select value={newAdmin.role || 'full'} onChange={(e) => setNewAdmin({ ...newAdmin, role: e.target.value })}>
+              <option value="full">{t('role_full')}</option><option value="limited">{t('role_limited')}</option>
+            </Select>
+          </Field>
         </div>}
       </Modal>
     </div>

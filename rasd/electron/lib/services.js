@@ -121,37 +121,41 @@ class Rasd {
   }
 
   listAdmins() {
-    return this.s.all('SELECT id, username, full_name, active, created_at, last_login FROM admins ORDER BY id');
+    return this.s.all('SELECT id, username, full_name, role, active, created_at, last_login FROM admins ORDER BY id');
   }
 
-  createAdmin({ username, full_name, password }, actor) {
+  createAdmin({ username, full_name, password, role }, actor) {
     username = clean(username); full_name = clean(full_name);
+    role = role === 'limited' ? 'limited' : 'full';
     if (!username || !full_name) throw new AppError('REQUIRED_FIELDS');
     if (!password || String(password).length < 6) throw new AppError('WEAK_PASSWORD');
     if (this.s.get('SELECT 1 FROM admins WHERE username = ?', [username])) throw new AppError('USERNAME_EXISTS');
     const { lastId } = this.s.run(
-      'INSERT INTO admins(username, full_name, password_hash, created_at) VALUES(?,?,?,?)',
-      [username, full_name, hashPassword(password), this.now()],
+      'INSERT INTO admins(username, full_name, password_hash, role, created_at) VALUES(?,?,?,?,?)',
+      [username, full_name, hashPassword(password), role, this.now()],
     );
-    this.audit(actor || { id: lastId, full_name }, 'admin.create', 'admin', lastId, null, { username, full_name }, null);
-    return { id: lastId, username, full_name };
+    this.audit(actor || { id: lastId, full_name }, 'admin.create', 'admin', lastId, null, { username, full_name, role }, null);
+    return { id: lastId, username, full_name, role };
   }
 
-  updateAdmin(id, { full_name, active, password }, actor) {
-    const before = this.s.get('SELECT id, username, full_name, active FROM admins WHERE id = ?', [id]);
+  updateAdmin(id, { full_name, active, password, role }, actor) {
+    const before = this.s.get('SELECT id, username, full_name, role, active FROM admins WHERE id = ?', [id]);
     if (!before) throw new AppError('NOT_FOUND');
-    if (active === false || active === 0) {
-      const others = this.s.get('SELECT COUNT(*) AS n FROM admins WHERE active = 1 AND id <> ?', [id]).n;
+    if (role != null) role = role === 'limited' ? 'limited' : 'full';
+    // at least one active full-access account must always remain
+    if (active === false || active === 0 || role === 'limited') {
+      const others = this.s.get("SELECT COUNT(*) AS n FROM admins WHERE active = 1 AND role = 'full' AND id <> ?", [id]).n;
       if (!others) throw new AppError('LAST_ADMIN');
     }
     this.s.transaction(() => {
       if (full_name != null) this.s.run('UPDATE admins SET full_name = ? WHERE id = ?', [clean(full_name) || before.full_name, id]);
       if (active != null) this.s.run('UPDATE admins SET active = ? WHERE id = ?', [active ? 1 : 0, id]);
+      if (role != null) this.s.run('UPDATE admins SET role = ? WHERE id = ?', [role, id]);
       if (password) {
         if (String(password).length < 6) throw new AppError('WEAK_PASSWORD');
         this.s.run('UPDATE admins SET password_hash = ? WHERE id = ?', [hashPassword(password), id]);
       }
-      const after = this.s.get('SELECT id, username, full_name, active FROM admins WHERE id = ?', [id]);
+      const after = this.s.get('SELECT id, username, full_name, role, active FROM admins WHERE id = ?', [id]);
       this.audit(actor, password ? 'admin.password' : 'admin.update', 'admin', id, before, after, null);
     });
     return true;
@@ -162,7 +166,7 @@ class Rasd {
     if (!a || !verifyPassword(password, a.password_hash)) throw new AppError('INVALID_LOGIN');
     this.s.run('UPDATE admins SET last_login = ? WHERE id = ?', [this.now(), a.id]);
     this.audit({ id: a.id, full_name: a.full_name }, 'admin.login', 'admin', a.id, null, null, null);
-    return { id: a.id, username: a.username, full_name: a.full_name };
+    return { id: a.id, username: a.username, full_name: a.full_name, role: a.role || 'full' };
   }
 
   verifyAdminPassword(id, password) {
@@ -191,7 +195,7 @@ class Rasd {
   /** Returns the admin for a session token, or throws AUTH_REQUIRED / SESSION_EXPIRED. */
   sessionAdmin(token) {
     if (!token) throw new AppError('AUTH_REQUIRED');
-    const row = this.s.get(`SELECT s.token, s.created_at, s.last_at, a.id, a.username, a.full_name FROM sessions s
+    const row = this.s.get(`SELECT s.token, s.created_at, s.last_at, a.id, a.username, a.full_name, a.role FROM sessions s
       JOIN admins a ON a.id = s.admin_id WHERE s.token = ? AND a.active = 1`, [String(token)]);
     if (!row) throw new AppError('AUTH_REQUIRED');
     const idle = Number(this.getSettings().adminIdleMin) || 0;
@@ -204,7 +208,7 @@ class Rasd {
       throw new AppError('SESSION_EXPIRED');
     }
     if (now - last > 60000) this.s.run('UPDATE sessions SET last_at = ? WHERE token = ?', [this.now(), row.token]);
-    return { id: row.id, username: row.username, full_name: row.full_name };
+    return { id: row.id, username: row.username, full_name: row.full_name, role: row.role || 'full' };
   }
 
   /** Restarts the login-duration clock of one session (used when the admin changes the duration). */

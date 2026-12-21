@@ -114,6 +114,17 @@ test('overtime after 7.5 hours, sessions and wipe', async () => {
   app.endSession(token);
   assert.throws(() => app.sessionAdmin(token), /AUTH_REQUIRED/);
 
+  // account types: a limited account logs in normally but is not a full admin
+  const lim = app.createAdmin({ username: 'Haifa', full_name: 'المديرة', password: 'pass123', role: 'limited' }, admin);
+  assert.equal(lim.role, 'limited');
+  assert.equal(app.login('Haifa', 'pass123').role, 'limited');
+  assert.equal(app.sessionAdmin(app.createSession(lim.id)).role, 'limited');
+  assert.equal(app.login('admin', 'secret123').role, 'full');
+  assert.throws(() => app.updateAdmin(admin.id, { role: 'limited' }, admin), /LAST_ADMIN/); // the only full account
+  app.updateAdmin(lim.id, { role: 'full' }, admin);
+  assert.equal(app.listAdmins().find((a) => a.id === lim.id).role, 'full');
+  app.updateAdmin(lim.id, { role: 'limited' }, admin);
+
   // login duration: stays valid until the configured number of hours has passed, even while active
   app.setSettings({ adminSessionHours: 2 }, admin);
   setTime(8, 9, 0);

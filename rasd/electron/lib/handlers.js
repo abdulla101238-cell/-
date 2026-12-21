@@ -17,6 +17,11 @@ function createHandlers(ctx) {
   const H = {};
   const pub = (name, fn, read = false) => { H[name] = { admin: false, read, fn }; };
   const adm = (name, fn, read = false) => { H[name] = { admin: true, read, fn }; };
+  // full-access accounts only (settings, backups, account management)
+  const full = (name, fn, read = false) => adm(name, (args, m) => {
+    if (!m.admin || m.admin.role === 'limited') throw new AppError('FORBIDDEN');
+    return fn(args, m);
+  }, read);
   const file = (name, mime, buffer) => ({ __file: { name, mime, buffer } });
   const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
@@ -64,12 +69,12 @@ function createHandlers(ctx) {
 
   /* ───── admin ───── */
   adm('auth:changePassword', ([{ oldPassword, newPassword }], m) => ctx.svc.changeOwnPassword(m.admin, oldPassword, newPassword));
-  adm('admins:list', () => ctx.svc.listAdmins(), true);
-  adm('admins:create', ([d], m) => ctx.svc.createAdmin(d, m.admin));
-  adm('admins:update', ([id, d], m) => ctx.svc.updateAdmin(id, d, m.admin));
+  full('admins:list', () => ctx.svc.listAdmins(), true);
+  full('admins:create', ([d], m) => ctx.svc.createAdmin(d, m.admin));
+  full('admins:update', ([id, d], m) => ctx.svc.updateAdmin(id, d, m.admin));
 
-  adm('settings:get', () => ctx.svc.getSettings(), true);
-  adm('settings:set', ([patch], m) => {
+  full('settings:get', () => ctx.svc.getSettings(), true);
+  full('settings:set', ([patch], m) => {
     const before = ctx.svc.getSettings();
     const r = ctx.svc.setSettings(patch, m.admin);
     const after = ctx.svc.getSettings();
@@ -77,12 +82,12 @@ function createHandlers(ctx) {
     if (before.adminSessionHours !== after.adminSessionHours || before.adminIdleMin !== after.adminIdleMin) ctx.svc.renewSession(m.token);
     return r;
   });
-  adm('system:wipe', async ([password], m) => {
+  full('system:wipe', async ([password], m) => {
     if (!ctx.svc.verifyAdminPassword(m.admin.id, password)) throw new AppError('WRONG_PASSWORD');
     await ctx.backups.create('prewipe');
     return ctx.svc.wipeAll(m.admin, password);
   });
-  adm('network:info', async () => {
+  full('network:info', async () => {
     const urls = [];
     if (ctx.publicUrl) urls.push(ctx.publicUrl());
     else {
@@ -99,15 +104,15 @@ function createHandlers(ctx) {
   }, true);
 
   adm('work:get', () => ctx.svc.getWork());
-  adm('work:set', ([d], m) => ctx.svc.setWork(d, m.admin));
+  full('work:set', ([d], m) => ctx.svc.setWork(d, m.admin));
   adm('cycles:list', () => ctx.svc.listCycles(), true);
   adm('cycles:get', ([id]) => ({ ...ctx.svc.getCycle(id), participantIds: ctx.svc.cycleParticipantIds(id) }), true);
-  adm('cycles:create', ([d], m) => ctx.svc.createCycle(d, m.admin));
-  adm('cycles:update', ([id, d], m) => ctx.svc.updateCycle(id, d, m.admin));
-  adm('cycles:setCurrent', ([id], m) => ctx.svc.setCurrentCycle(id, m.admin));
-  adm('cycles:archive', ([id, archived], m) => ctx.svc.archiveCycle(id, archived, m.admin));
-  adm('cycles:delete', ([id, reason], m) => ctx.svc.deleteCycle(id, reason, m.admin));
-  adm('cycles:setParticipants', ([id, ids], m) => ctx.svc.setParticipants(id, ids, m.admin));
+  full('cycles:create', ([d], m) => ctx.svc.createCycle(d, m.admin));
+  full('cycles:update', ([id, d], m) => ctx.svc.updateCycle(id, d, m.admin));
+  full('cycles:setCurrent', ([id], m) => ctx.svc.setCurrentCycle(id, m.admin));
+  full('cycles:archive', ([id, archived], m) => ctx.svc.archiveCycle(id, archived, m.admin));
+  full('cycles:delete', ([id, reason], m) => ctx.svc.deleteCycle(id, reason, m.admin));
+  full('cycles:setParticipants', ([id, ids], m) => ctx.svc.setParticipants(id, ids, m.admin));
 
   adm('teachers:list', ([q]) => ctx.svc.listTeachers(q || {}), true);
   adm('teachers:create', ([d, opts], m) => ctx.svc.createTeacher(d, m.admin, opts));
@@ -150,20 +155,20 @@ function createHandlers(ctx) {
     return { html: reportHtml(rep, { fontBase: '/report-assets/fonts/' }), landscape: rep.landscape };
   }, true);
 
-  adm('backup:list', async () => ({ list: await ctx.backups.list(), dir: ctx.backups.dir || '' }), true);
-  adm('backup:create', async (a, m) => { const r = await ctx.backups.create('manual'); ctx.svc.audit(m.admin, 'backup.create', 'system', null, null, r, null); return r; });
-  adm('backup:restoreLocal', async ([name, password], m) => {
+  full('backup:list', async () => ({ list: await ctx.backups.list(), dir: ctx.backups.dir || '' }), true);
+  full('backup:create', async (a, m) => { const r = await ctx.backups.create('manual'); ctx.svc.audit(m.admin, 'backup.create', 'system', null, null, r, null); return r; });
+  full('backup:restoreLocal', async ([name, password], m) => {
     if (!ctx.svc.verifyAdminPassword(m.admin.id, password)) throw new AppError('WRONG_PASSWORD');
     const raw = await ctx.backups.readLocal(name);
     await ctx.replaceDatabase(raw, m.admin, `restore ${name}`);
     return true;
   });
-  adm('backup:exportPortable', ([password], m) => {
+  full('backup:exportPortable', ([password], m) => {
     const buf = ctx.backups.portableBuffer(password);
     ctx.svc.audit(m.admin, 'backup.export', 'system', null, null, null, null);
     return file(`AlHiddControl-backup-${T.today().replace(/-/g, '')}.rasd`, 'application/octet-stream', buf);
   }, true);
-  adm('backup:importPortable', async ([{ base64, password, adminPassword }], m) => {
+  full('backup:importPortable', async ([{ base64, password, adminPassword }], m) => {
     if (!ctx.svc.verifyAdminPassword(m.admin.id, adminPassword)) throw new AppError('WRONG_PASSWORD');
     const raw = await ctx.backups.readPortableBuffer(Buffer.from(base64, 'base64'), password);
     await ctx.replaceDatabase(raw, m.admin, 'import portable backup');

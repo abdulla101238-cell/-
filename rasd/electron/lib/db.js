@@ -117,6 +117,10 @@ const MIGRATIONS = [
   );
   DELETE FROM settings WHERE key IN ('idMinLen','idMaxLen','adminIdleMin','kioskOnStart','autoStart','systemName','systemNameEn');
   `,
+  // v3: account types – 'full' (everything) or 'limited' (no settings, backups or account management)
+  `
+  ALTER TABLE admins ADD COLUMN role TEXT NOT NULL DEFAULT 'full';
+  `,
 ];
 
 class Store {

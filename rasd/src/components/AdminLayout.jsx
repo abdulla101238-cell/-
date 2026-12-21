@@ -11,8 +11,8 @@ const items = [
   { to: '/admin/attendance', icon: ClipboardList, key: 'nav_attendance' },
   { to: '/admin/present', icon: UserCheck, key: 'nav_present' },
   { to: '/admin/reports', icon: BarChart3, key: 'nav_reports' },
-  { to: '/admin/backup', icon: DatabaseBackup, key: 'nav_backup' },
-  { to: '/admin/settings', icon: Settings, key: 'nav_settings' },
+  { to: '/admin/backup', icon: DatabaseBackup, key: 'nav_backup', fullOnly: true },
+  { to: '/admin/settings', icon: Settings, key: 'nav_settings', fullOnly: true },
 ];
 
 export default function AdminLayout() {
@@ -51,7 +51,7 @@ export default function AdminLayout() {
           <div className="truncate font-semibold text-gold-200" dir="auto">{pub && pub.currentCycle ? <span dir="ltr">{pub.currentCycle.start_time} – {pub.currentCycle.end_time}</span> : t('noCycle')}</div>
         </div>
         <nav className="mt-3 flex-1 space-y-0.5 overflow-y-auto px-3">
-          {items.map((it) => (
+          {items.filter((it) => !it.fullOnly || (admin && admin.role !== 'limited')).map((it) => (
             <NavLink key={it.to} to={it.to} end={it.end}
               className={({ isActive }) => `group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${isActive ? 'bg-gradient-to-l from-gold-400 to-gold-300 text-navy-950 shadow-lg shadow-gold-500/20 ltr:bg-gradient-to-r' : 'text-navy-200 hover:bg-white/5 hover:text-white'}`}>
               <it.icon className="size-[18px]" />

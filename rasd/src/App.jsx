@@ -18,6 +18,12 @@ function Guard({ children }) {
   return admin ? children : <Navigate to="/login" replace />;
 }
 
+/** Pages for full-access accounts only (a limited account is sent to the dashboard). */
+function FullOnly({ children }) {
+  const { admin } = useApp();
+  return admin && admin.role === 'limited' ? <Navigate to="/admin" replace /> : children;
+}
+
 function Root() {
   const { pub, admin, ready } = useApp();
   if (!pub || !ready) return <Spinner />;
@@ -34,8 +40,8 @@ function Root() {
         <Route path="attendance" element={<Attendance />} />
         <Route path="present" element={<PresentNow />} />
         <Route path="reports" element={<Reports />} />
-        <Route path="backup" element={<Backup />} />
-        <Route path="settings" element={<Settings />} />
+        <Route path="backup" element={<FullOnly><Backup /></FullOnly>} />
+        <Route path="settings" element={<FullOnly><Settings /></FullOnly>} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
