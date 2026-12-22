@@ -127,10 +127,10 @@ function createHandlers(ctx) {
   adm('teachers:importCommit', ([rows, opts], m) => ctx.svc.commitImport(rows, opts, m.admin));
 
   adm('attendance:list', ([q]) => ctx.svc.listAttendance(q || {}), true);
-  adm('attendance:add', ([d, reason], m) => ctx.svc.addRecord(d, reason, m.admin));
-  adm('attendance:update', ([id, d, reason], m) => ctx.svc.updateRecord(id, d, reason, m.admin));
-  adm('attendance:delete', ([id, reason], m) => ctx.svc.deleteRecord(id, reason, m.admin));
-  adm('attendance:bulkClose', ([d, reason], m) => ctx.svc.bulkClose(d, reason, m.admin));
+  full('attendance:add', ([d, reason], m) => ctx.svc.addRecord(d, reason, m.admin));
+  full('attendance:update', ([id, d, reason], m) => ctx.svc.updateRecord(id, d, reason, m.admin));
+  full('attendance:delete', ([id, reason], m) => ctx.svc.deleteRecord(id, reason, m.admin));
+  full('attendance:bulkClose', ([d, reason], m) => ctx.svc.bulkClose(d, reason, m.admin));
   adm('attendance:presentNow', () => ctx.svc.presentNow(), true);
   adm('absence:day', ([q]) => ctx.svc.absenceDay(q || {}), true);
   adm('absence:set', ([d], m) => ctx.svc.setAbsence(d || {}, m.admin));

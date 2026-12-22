@@ -9,7 +9,8 @@ import { todayStr, addDays, hm, dur, fmtDate } from '../lib/format';
 const statusTone = { open: 'green', closed: 'navy', incomplete: 'red' };
 
 export default function Attendance() {
-  const { t, call, toast, lang } = useApp();
+  const { t, call, toast, lang, admin } = useApp();
+  const canEdit = !!admin && admin.role !== 'limited';
   const [params] = useSearchParams();
   const initialStatus = params.get('status') || '';
   const [f, setF] = useState({ from: initialStatus ? '' : addDays(todayStr(), -6), to: initialStatus ? '' : todayStr(), status: initialStatus });
@@ -40,7 +41,7 @@ export default function Attendance() {
     { key: 'status', label: t('status'), value: (r) => t(`s_${r.status}`), render: (r) => <Badge tone={statusTone[r.status]}>{t(`s_${r.status}`)}</Badge> },
     { key: 'source', label: t('source'), value: (r) => t(`src_${r.source}`), render: (r) => <span className="text-xs text-navy-400">{t(`src_${r.source}`)}</span> },
     { key: 'notes', label: t('notes'), defaultHidden: true },
-    {
+    canEdit && {
       key: '_a', label: t('actions'), noSort: true, noExport: true, render: (r) => (
         <div className="flex justify-center gap-0.5">
           {r.status === 'incomplete' && <Button size="sm" variant="gold" onClick={() => setEdit({ ...r, ci: hm(r.check_in) === '—' ? '' : hm(r.check_in), co: '' })}>{t('a_fix')}</Button>}
@@ -49,7 +50,7 @@ export default function Attendance() {
         </div>
       ),
     },
-  ], [t, lang]);
+  ].filter(Boolean), [t, lang, canEdit]);
 
   const incompleteCount = rows.filter((r) => r.status === 'incomplete').length;
   const selectedOpen = rows.filter((r) => sel.has(r.id) && r.check_in && !r.check_out);
@@ -57,7 +58,7 @@ export default function Attendance() {
   return (
     <div>
       <PageHeader title={t('a_title')} icon={ClipboardList}
-        actions={<Button icon={Plus} onClick={() => setEdit({ teacher_id: '', date: todayStr(), ci: '', co: '', notes: '' })}>{t('a_add')}</Button>} />
+        actions={canEdit && <Button icon={Plus} onClick={() => setEdit({ teacher_id: '', date: todayStr(), ci: '', co: '', notes: '' })}>{t('a_add')}</Button>} />
       <div className="card mb-4 flex flex-wrap items-end gap-3 p-4">
         <Field label={t('from')}><Input type="date" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} className="w-40" /></Field>
         <Field label={t('to')}><Input type="date" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} className="w-40" /></Field>
@@ -71,8 +72,8 @@ export default function Attendance() {
           <div className="ms-auto flex items-center gap-2 rounded-xl bg-bad-500/10 px-3 py-2 text-xs font-medium text-bad-500"><AlertTriangle className="size-4" />{t('a_approveHint')}</div>
         )}
       </div>
-      <DataTable id="attendance" columns={columns} rows={rows} selectable selected={sel} onSelect={setSel}
-        toolbar={selectedOpen.length > 0 && <Button size="sm" variant="gold" icon={Clock4} onClick={() => setBulk(true)}>{t('a_closeSelected')} ({selectedOpen.length})</Button>}
+      <DataTable id="attendance" columns={columns} rows={rows} selectable={canEdit} selected={sel} onSelect={setSel}
+        toolbar={canEdit && selectedOpen.length > 0 && <Button size="sm" variant="gold" icon={Clock4} onClick={() => setBulk(true)}>{t('a_closeSelected')} ({selectedOpen.length})</Button>}
         exportInfo={{ title: t('a_title'), fileName: 'attendance', meta: [[t('r_period'), `${f.from ? fmtDate(f.from, lang) : '…'} – ${f.to ? fmtDate(f.to, lang) : '…'}`]] }} />
 
       <RecordModal rec={edit} teachers={teachers} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); load(); }} />
@@ -91,23 +92,38 @@ export function RecordModal({ rec, teachers, onClose, onSaved }) {
   const [r, setR] = useState(null);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
-  useEffect(() => { setR(rec); setReason(''); }, [rec]);
+  const [existing, setExisting] = useState(null);
+  useEffect(() => { setR(rec); setReason(''); setExisting(null); }, [rec]);
+  // adding for a teacher who already has a record that day -> edit that record instead of creating an overlapping one
+  const tid = r && !r.id ? r.teacher_id : null; const day = r && !r.id ? r.date : null;
+  useEffect(() => {
+    let off = false;
+    if (!tid || !day) { setExisting(null); return undefined; }
+    (async () => {
+      const list = await call('attendance:list', { from: day, to: day, teacherId: Number(tid) });
+      const first = list.filter((x) => x.check_in || x.check_out).sort((a, b) => String(a.check_in || a.check_out).localeCompare(String(b.check_in || b.check_out)))[0];
+      if (!off) { setExisting(first || null); if (first) setR((cur) => (cur && !cur.ci && !cur.co ? { ...cur, ci: first.check_in ? hm(first.check_in) : '', co: first.check_out ? hm(first.check_out) : '' } : cur)); }
+    })().catch(() => {});
+    return () => { off = true; };
+  }, [tid, day, call]);
   if (!r) return null;
-  const isNew = !r.id;
+  const isNew = !r.id && !existing;
   const save = async () => {
     setBusy(true);
     try {
       const payload = { date: r.date, check_in: r.ci || null, check_out: r.co || null, notes: r.notes };
-      if (isNew) await call('attendance:add', { ...payload, teacher_id: Number(r.teacher_id) }, reason);
-      else await call('attendance:update', r.id, payload, reason);
+      const why = reason.trim() || t('a_defaultReason');
+      if (r.id) await call('attendance:update', r.id, payload, why);
+      else if (existing) await call('attendance:update', existing.id, { ...payload, notes: r.notes || existing.notes }, why);
+      else await call('attendance:add', { ...payload, teacher_id: Number(r.teacher_id) }, why);
       toast(t('saved')); onSaved();
     } catch (_) { /* shown */ } finally { setBusy(false); }
   };
   return (
-    <Modal open onClose={onClose} title={isNew ? t('a_add') : `${t('a_edit')} — ${r.name}`} icon={isNew ? Plus : Pencil}
-      footer={<><Button variant="ghost" onClick={onClose}>{t('cancel')}</Button><Button loading={busy} disabled={!reason.trim() || (isNew && !r.teacher_id)} onClick={save}>{t('save')}</Button></>}>
+    <Modal open onClose={onClose} title={r.id ? `${t('a_edit')} — ${r.name}` : t('a_add')} icon={r.id ? Pencil : Plus}
+      footer={<><Button variant="ghost" onClick={onClose}>{t('cancel')}</Button><Button loading={busy} disabled={(!r.id && !r.teacher_id) || (!r.ci && !r.co)} onClick={save}>{t('save')}</Button></>}>
       <div className="grid grid-cols-2 gap-3">
-        {isNew && (
+        {!r.id && (
           <Field label={t('teacher')} required className="col-span-2">
             <Select value={r.teacher_id} onChange={(e) => setR({ ...r, teacher_id: e.target.value })}>
               <option value="">{t('selectTeacher')}</option>
@@ -116,10 +132,15 @@ export function RecordModal({ rec, teachers, onClose, onSaved }) {
           </Field>
         )}
         <Field label={t('date')} required className="col-span-2"><Input type="date" value={r.date} onChange={(e) => setR({ ...r, date: e.target.value })} /></Field>
+        {existing && !isNew && (
+          <div className="col-span-2 rounded-xl bg-gold-50 px-3 py-2 text-xs font-medium text-gold-700 dark:bg-gold-400/10 dark:text-gold-300">
+            {t('a_hasRecord', { t: `${hm(existing.check_in)} – ${hm(existing.check_out)}` })}
+          </div>
+        )}
         <Field label={t('check_in')}><Input type="time" value={r.ci} onChange={(e) => setR({ ...r, ci: e.target.value })} /></Field>
         <Field label={t('check_out')}><Input type="time" value={r.co} onChange={(e) => setR({ ...r, co: e.target.value })} /></Field>
         <Field label={t('notes')} className="col-span-2"><Input value={r.notes || ''} onChange={(e) => setR({ ...r, notes: e.target.value })} /></Field>
-        <Field label={t('reason')} required className="col-span-2"><Textarea value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t('reasonPh')} /></Field>
+        <Field label={t('a_reasonOpt')} className="col-span-2"><Textarea value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t('a_reasonOptPh')} /></Field>
       </div>
     </Modal>
   );

@@ -1,9 +1,10 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Timer, RefreshCw, CheckCircle2, HelpCircle, ChevronRight, ChevronLeft } from 'lucide-react';
+import { Timer, RefreshCw, CheckCircle2, HelpCircle, ChevronRight, ChevronLeft, Pencil } from 'lucide-react';
 import { useApp, useLive } from '../lib/app';
 import DataTable from '../components/DataTable';
 import { PageHeader, Button, Stat, Segmented, Input, Select, Modal, Field } from '../components/ui';
-import { todayStr, addDays, fmtDateLong, fmtTime12, dur } from '../lib/format';
+import { todayStr, addDays, fmtDateLong, fmtTime12, dur, hm } from '../lib/format';
+import { RecordModal } from './Attendance';
 
 export const LATE_REASONS = ['ازدحام مروري', 'ظرف صحي', 'موعد طبي', 'ظرف عائلي', 'توصيل الأبناء', 'عطل في السيارة', 'استئذان مسبق', 'مهمة رسمية', 'بدون عذر', 'أخرى'];
 
@@ -15,7 +16,9 @@ function NoteInput({ value, onSave, placeholder }) {
 
 /** Reason for every late arrival (late = first check-in after the start time + grace, e.g. after 07:10). */
 export default function Late() {
-  const { t, call, toast, lang } = useApp();
+  const { t, call, toast, lang, admin } = useApp();
+  const canEdit = !!admin && admin.role !== 'limited';
+  const [edit, setEdit] = useState(null);
   const [date, setDate] = useState(todayStr());
   const [data, setData] = useState({ rows: [] });
   const [show, setShow] = useState('all');
@@ -55,7 +58,12 @@ export default function Late() {
           onSave={(v) => (r.reason ? save([r.teacher_id], r.reason, v) : toast(t('lt_pickFirst'), 'error'))} />
       ),
     },
-  ];
+    canEdit && {
+      key: '_a', label: t('actions'), noSort: true, noExport: true, render: (r) => (r.record
+        ? <Button size="sm" variant="outline" icon={Pencil} onClick={() => setEdit({ id: r.record.id, name: r.name, date, ci: hm(r.record.check_in), co: r.record.check_out ? hm(r.record.check_out) : '' })}>{t('a_editTimes')}</Button>
+        : null),
+    },
+  ].filter(Boolean);
 
   return (
     <div>
@@ -92,6 +100,7 @@ export default function Late() {
         emptyText={t('lt_empty')} exportInfo={{ title: `${t('lt_title')} — ${date}`, fileName: `late-${date}` }}
         toolbar={sel.size > 0 && <Button size="sm" variant="gold" icon={Timer} onClick={() => setBulk({ reason: '', notes: '' })}>{t('lt_bulk')} ({shown.filter((r) => sel.has(r.teacher_id)).length})</Button>} />
 
+      <RecordModal rec={edit} teachers={[]} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); load(); }} />
       <Modal open={!!bulk} onClose={() => setBulk(null)} title={t('lt_bulk')} size="sm" icon={Timer}
         footer={<>
           <Button variant="ghost" onClick={() => setBulk(null)}>{t('cancel')}</Button>

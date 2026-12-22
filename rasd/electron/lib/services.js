@@ -796,6 +796,7 @@ class Rasd {
       rows: ds.rows.filter((r) => r.late > 0).map((r) => ({
         teacher_id: r.teacher_id, personal_no: r.personal_no, name: r.name, school: r.school, subject: r.subject,
         first_in: r.first_in, late: r.late, reason: r.late_reason, notes: r.late_notes,
+        record: (() => { const x = (r.records || []).filter((y) => y.check_in).sort((p, q) => p.check_in.localeCompare(q.check_in))[0]; return x ? { id: x.id, check_in: x.check_in, check_out: x.check_out } : null; })(),
       })).sort((a, b) => String(a.first_in).localeCompare(String(b.first_in))),
     };
   }
