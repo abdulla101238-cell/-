@@ -63,6 +63,8 @@ const D = {
   // nav
   nav_dashboard: ['لوحة التحكم', 'Dashboard'], nav_teachers: ['المعلمون والمعلمات', 'Teachers'], nav_attendance: ['سجل الحضور والانصراف', 'Attendance Log'],
   nav_present: ['الموجودون حالياً', 'Present Now'], nav_absence: ['تسجيل الغياب', 'Absences'], nav_late: ['أسباب التأخير', 'Late reasons'],
+  kiosk_reload: ['تحديث', 'Update'], kiosk_reloadHint: ['تحميل آخر نسخة من النظام', 'Load the latest version of the system'],
+  r_allSubjects: ['كل المواد', 'All subjects'], r_noSubjects: ['لم تُحدَّد أي مادة', 'No subject selected'], r_nSubjects: ['{n} مواد', '{n} subjects'], r_selectAll: ['تحديد الكل', 'Select all'], r_clearAll: ['إلغاء التحديد', 'Clear'],
   kiosk_lateMsg: ['لديك تأخير {d} عن موعد الحضور', 'You are {d} late'], kiosk_lateChoose: ['يُرجى اختيار سبب التأخير ثم الضغط على «تسجيل الحضور»', 'Please choose the reason, then press Check in'], kiosk_lateOther: ['اكتب السبب (اختياري)', 'Type the reason (optional)'],
   lt_title: ['أسباب التأخير', 'Late reasons'], lt_sub: ['يُعتبر تأخيراً كل حضور بعد الساعة {h} صباحاً — حدّد سبب التأخير لكل متأخرة', 'Late = arriving after {h} — pick a reason for each'],
   lt_arrived: ['وقت الحضور', 'Arrived'], lt_reason: ['سبب التأخير', 'Reason'], lt_choose: ['— اختر السبب —', '— choose —'], lt_notesPh: ['ملاحظة (اختياري)', 'Note (optional)'],

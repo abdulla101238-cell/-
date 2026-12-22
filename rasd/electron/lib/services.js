@@ -970,7 +970,8 @@ class Rasd {
   _matchesFilters(t, f = {}) {
     if (f.teacherId && Number(f.teacherId) !== t.id) return false;
     if (f.school && (t.school || '') !== f.school) return false;
-    if (f.subject && (t.subject || '') !== f.subject) return false;
+    if (Array.isArray(f.subject)) { if (f.subject.length && !f.subject.includes(t.subject || '')) return false; }
+    else if (f.subject && (t.subject || '') !== f.subject) return false;
     if (f.group && (t.group_name || '') !== f.group) return false;
     return true;
   }

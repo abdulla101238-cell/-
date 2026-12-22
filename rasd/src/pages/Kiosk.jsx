@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LogIn, LogOut, Delete, ShieldCheck, Languages, Moon, Sun, CheckCircle2, XCircle, UserRound, Clock3, AlertTriangle, Power, Maximize } from 'lucide-react';
+import { LogIn, LogOut, Delete, ShieldCheck, Languages, Moon, Sun, CheckCircle2, XCircle, UserRound, Clock3, AlertTriangle, Power, Maximize, RefreshCw } from 'lucide-react';
 import { useApp } from '../lib/app';
 import { api, native, setFullscreen } from '../lib/api';
 import { translate } from '../lib/i18n';
@@ -50,6 +50,18 @@ export default function Kiosk() {
   const [result, setResult] = useState(null); // {type:'in'|'out'|'error', ...}
   const [busy, setBusy] = useState(false);
   const [exitOpen, setExitOpen] = useState(false);
+  const [reloading, setReloading] = useState(false);
+  // load the newest version of the system (after an update was published)
+  const hardReload = async () => {
+    setReloading(true);
+    try {
+      if ('serviceWorker' in navigator) for (const r of await navigator.serviceWorker.getRegistrations()) { try { await r.update(); } catch (_) { /* ignore */ } }
+      if (window.caches) for (const k of await caches.keys()) await caches.delete(k);
+    } catch (_) { /* ignore */ }
+    const u = new URL(location.href);
+    u.searchParams.set('v', Date.now().toString(36));
+    location.replace(u.toString());
+  };
   const [lateAsk, setLateAsk] = useState(null); // { name, minutes } while asking a late teacher for her reason
   const idleRef = useRef();
   const resultTimer = useRef();
@@ -181,6 +193,7 @@ export default function Kiosk() {
           <span className="md:hidden"><OrgLogo src={pub && pub.ministryLogo} size={34} fallback={false} /></span>
           <div className="flex items-center gap-1.5 md:gap-2">
           <button onClick={() => setLang((l) => (l === 'en' ? 'ar' : 'en'))} className="flex h-9 items-center gap-1.5 rounded-xl bg-white/10 px-3 text-xs font-semibold text-white hover:bg-white/20"><Languages className="size-4" /><span className="hidden sm:inline">{lang === 'en' ? 'العربية' : 'English'}</span></button>
+          <button onClick={hardReload} disabled={reloading} title={tt('kiosk_reloadHint')} className="flex h-9 items-center gap-1.5 rounded-xl bg-white/10 px-2.5 text-xs font-semibold text-white hover:bg-white/20 disabled:opacity-60"><RefreshCw className={`size-4 ${reloading ? 'animate-spin' : ''}`} /><span className="hidden sm:inline">{tt('kiosk_reload')}</span></button>
           <button onClick={() => setDark((d) => !d)} className="flex size-9 items-center justify-center rounded-xl bg-white/10 text-white hover:bg-white/20">{dark ? <Sun className="size-4" /> : <Moon className="size-4" />}</button>
           <button onClick={() => nav(app.admin ? '/admin' : '/login')} className="flex h-9 items-center gap-1.5 rounded-xl bg-white/10 px-3 text-xs font-semibold text-white hover:bg-white/20"><ShieldCheck className="size-4" /><span>{tt('kiosk_admin')}</span></button>
           </div>

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { BarChart3, CalendarDays, Users, UserRound, Sigma, UserX, UserCheck, AlertTriangle, BookOpen, School, Flame, Award, SlidersHorizontal, Play, ClipboardList } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BarChart3, CalendarDays, Users, UserRound, Sigma, UserX, UserCheck, AlertTriangle, BookOpen, School, Flame, Award, SlidersHorizontal, Play, ClipboardList, ChevronDown, Check } from 'lucide-react';
 import { useApp } from '../lib/app';
 import { useSearchParams } from 'react-router-dom';
 import DataTable from '../components/DataTable';
@@ -21,7 +21,7 @@ export default function Reports() {
   const [type, setType] = useState(() => (TYPES.some((x) => x.id === sp.get('type')) ? sp.get('type') : 'daily'));
   const [cycle, setCycle] = useState(null);
   const [opts, setOpts] = useState({ schools: [], subjects: [], teachers: [] });
-  const [f, setF] = useState({ cycleId: '', date: todayStr(), from: '', to: '', teacherId: '', school: '', subject: '', absType: 'all', base: 'daily', sortKey: '', sortDir: 'asc' });
+  const [f, setF] = useState({ cycleId: '', date: todayStr(), from: '', to: '', teacherId: '', school: '', subjects: null, absType: 'all', base: 'daily', sortKey: '', sortDir: 'asc' });
   const [data, setData] = useState(null);
   const [busy, setBusy] = useState(false);
   const [runKey, setRunKey] = useState(0);
@@ -39,21 +39,22 @@ export default function Reports() {
     if (!f.cycleId) return;
     if (type === 'teacher' && !f.teacherId) { setData({ rows: [], needTeacher: true }); return; }
     setBusy(true);
+    const subjOk = (r) => !f.subjects || f.subjects.includes(r.subject || '');
     try {
-      const filters = { school: f.school || undefined, subject: f.subject || undefined, teacherId: type === 'teacher' ? Number(f.teacherId) : (f.teacherId ? Number(f.teacherId) : undefined) };
+      const filters = { school: f.school || undefined, subject: f.subjects ? (f.subjects.length ? f.subjects : ['\u0000']) : undefined, teacherId: type === 'teacher' ? Number(f.teacherId) : (f.teacherId ? Number(f.teacherId) : undefined) };
       const q = { cycleId: Number(f.cycleId), from: f.from, to: f.to, filters };
       let res;
       const base = type === 'custom' ? f.base : null;
       if (type === 'daily') res = await call('stats:daily', { ...q, from: f.date, to: f.date });
       else if (['all', 'teacher', 'absence', 'overtime'].includes(type) || base === 'daily') res = await call('stats:daily', q);
       else if (['totals', 'final'].includes(type) || base === 'totals') res = await call('stats:totals', q);
-      else if (type === 'present') res = { rows: await call('attendance:presentNow') };
+      else if (type === 'present') res = { rows: (await call('attendance:presentNow')).filter(subjOk) };
       else if (type === 'notout') {
         const rows = await call('attendance:list', { cycleId: Number(f.cycleId) });
-        res = { rows: rows.filter((r) => r.status !== 'closed') };
+        res = { rows: rows.filter((r) => r.status !== 'closed' && subjOk(r)) };
       } else if (type === 'records' || base === 'records') {
         const rows = await call('attendance:list', { cycleId: Number(f.cycleId), from: f.from, to: f.to });
-        res = { rows: rows.filter((r) => (!filters.school || r.school === filters.school) && (!filters.subject || r.subject === filters.subject) && (!filters.teacherId || r.teacher_id === filters.teacherId)) };
+        res = { rows: rows.filter((r) => (!filters.school || r.school === filters.school) && subjOk(r) && (!filters.teacherId || r.teacher_id === filters.teacherId)) };
       } else if (type.startsWith('by')) res = await call('stats:groups', { bySubject: 'subject', bySchool: 'school' }[type], q);
       let rows = res.rows || [];
       if (type === 'overtime') rows = rows.filter((r) => r.overtime > 0);
@@ -99,7 +100,8 @@ export default function Reports() {
     [t('r_period'), type === 'daily' ? fmtDate(f.date, lang) : type === 'present' || type === 'notout' ? fmtDate(todayStr(), lang) : `${fmtDate(f.from, lang)} – ${fmtDate(f.to, lang)}`],
   ];
   if (type === 'teacher' && f.teacherId) { const tt = opts.teachers.find((x) => String(x.id) === String(f.teacherId)); if (tt) meta.push([t('teacher'), `${tt.name} (${tt.personal_no})`]); }
-  ['school', 'subject'].forEach((k) => { if (f[k]) meta.push([t(k), f[k]]); });
+  if (f.school) meta.push([t('school'), f.school]);
+  if (f.subjects) meta.push([t('subject'), f.subjects.join('، ') || '—']);
 
   const summary = useMemo(() => {
     if (!data) return null;
@@ -159,10 +161,12 @@ export default function Reports() {
                   </Select>
                 </Field>
               )}
-              {!['present', 'notout', 'teacher', 'bySubject', 'bySchool'].includes(type) && <>
+              {!['present', 'notout', 'teacher', 'bySubject', 'bySchool'].includes(type) && (
                 <FilterSelect label={t('school')} value={f.school} list={opts.schools} onChange={(v) => setF({ ...f, school: v })} />
-                <FilterSelect label={t('subject')} value={f.subject} list={opts.subjects} onChange={(v) => setF({ ...f, subject: v })} />
-              </>}
+              )}
+              {type !== 'teacher' && (
+                <SubjectPicker value={f.subjects} list={opts.subjects} onChange={(v) => setF({ ...f, subjects: v })} />
+              )}
               {type === 'absence' && (
                 <Field label={t('r_statusFilter')}>
                   <Segmented value={f.absType} onChange={(v) => setF({ ...f, absType: v })} options={[{ value: 'all', label: t('all') }, { value: 'absent', label: t('r_onlyAbsent') }, { value: 'late', label: t('r_onlyLate') }, { value: 'early', label: t('r_onlyEarly') }]} />
@@ -207,6 +211,54 @@ export default function Reports() {
         </div>
       </div>
     </div>
+  );
+}
+
+function SubjectPicker({ value, list, onChange }) {
+  const { t } = useApp();
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState('');
+  const ref = useRef();
+  useEffect(() => {
+    const h = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    document.addEventListener('mousedown', h); return () => document.removeEventListener('mousedown', h);
+  }, []);
+  // value: null = all subjects, otherwise the chosen list
+  const chosen = value || list;
+  const label = !value ? t('r_allSubjects') : !value.length ? t('r_noSubjects') : value.length <= 2 ? value.join('، ') : t('r_nSubjects', { n: value.length });
+  const shown = list.filter((x) => !q || x.includes(q));
+  const toggle = (x) => {
+    const next = chosen.includes(x) ? chosen.filter((y) => y !== x) : [...chosen, x];
+    onChange(next.length === list.length ? null : next);
+  };
+  return (
+    <Field label={t('subject')}>
+      <div className="relative" ref={ref}>
+        <button type="button" onClick={() => setOpen((o) => !o)} className="input flex w-56 items-center justify-between gap-2 text-start">
+          <span className="truncate">{label}</span><ChevronDown className="size-4 shrink-0 text-navy-400" />
+        </button>
+        {open && (
+          <div className="absolute start-0 top-full z-30 mt-1 w-72 rounded-2xl border border-navy-100 bg-white p-2 shadow-xl dark:border-navy-700 dark:bg-navy-900">
+            {list.length > 8 && <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} className="mb-2 h-9 text-sm" />}
+            <div className="mb-1 flex gap-1 border-b border-navy-100 pb-2 dark:border-navy-800">
+              <button type="button" className="flex-1 rounded-lg px-2 py-1.5 text-xs font-semibold text-navy-700 hover:bg-navy-50 dark:text-navy-100 dark:hover:bg-navy-800" onClick={() => onChange(null)}>{t('r_selectAll')}</button>
+              <button type="button" className="flex-1 rounded-lg px-2 py-1.5 text-xs font-semibold text-navy-500 hover:bg-navy-50 dark:text-navy-300 dark:hover:bg-navy-800" onClick={() => onChange([])}>{t('r_clearAll')}</button>
+            </div>
+            <div className="max-h-64 overflow-y-auto">
+              {shown.map((x) => {
+                const on = chosen.includes(x);
+                return (
+                  <button type="button" key={x} onClick={() => toggle(x)} className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-start text-sm hover:bg-navy-50 dark:hover:bg-navy-800">
+                    <span className={`flex size-4 shrink-0 items-center justify-center rounded border ${on ? 'border-gold-500 bg-gold-400 text-navy-950' : 'border-navy-300 dark:border-navy-600'}`}>{on && <Check className="size-3" />}</span>
+                    <span className="truncate">{x}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+    </Field>
   );
 }
 
