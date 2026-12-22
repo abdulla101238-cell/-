@@ -225,8 +225,8 @@ class Rasd {
     if (!this.verifyAdminPassword(actor.id, password)) throw new AppError('WRONG_PASSWORD');
     this.s.transaction(() => {
       // working hours & work period are settings, so they are kept
-      for (const tbl of ['attendance', 'absences', 'cycle_teachers', 'kiosk_events', 'teachers', 'audit_log']) this.s.run(`DELETE FROM ${tbl}`);
-      this.s.run("DELETE FROM sqlite_sequence WHERE name IN ('attendance','absences','kiosk_events','teachers','audit_log')");
+      for (const tbl of ['attendance', 'absences', 'late_reasons', 'cycle_teachers', 'kiosk_events', 'teachers', 'audit_log']) this.s.run(`DELETE FROM ${tbl}`);
+      this.s.run("DELETE FROM sqlite_sequence WHERE name IN ('attendance','absences','late_reasons','kiosk_events','teachers','audit_log')");
       this.audit(actor, 'system.wipe', 'system', null, null, null, null);
     });
     return true;
@@ -783,6 +783,48 @@ class Rasd {
     };
   }
 
+  /** Late arrivals on one day (first check-in after start time + grace) with their recorded reasons. */
+  lateDay({ date } = {}) {
+    const d = date || this.today();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new AppError('INVALID_DATE');
+    const ds = this.dailySummary({ from: d, to: d, includeAbsent: false });
+    const c = ds.cycle;
+    return {
+      date: d,
+      threshold: c ? (() => { const m = T.hmToMin(c.start_time) + Number(c.late_grace || 0); return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; })() : null,
+      workday: c ? (c.work_days.includes(T.weekday(d)) && !c.holidays.includes(d)) : false,
+      rows: ds.rows.filter((r) => r.late > 0).map((r) => ({
+        teacher_id: r.teacher_id, personal_no: r.personal_no, name: r.name, school: r.school, subject: r.subject,
+        first_in: r.first_in, late: r.late, reason: r.late_reason, notes: r.late_notes,
+      })).sort((a, b) => String(a.first_in).localeCompare(String(b.first_in))),
+    };
+  }
+
+  /** Set (or clear with an empty reason) the late reason for one or more teachers on one day. */
+  setLateReason({ date, teacher_ids, reason, notes } = {}, actor) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) throw new AppError('INVALID_DATE');
+    const why = clean(reason);
+    const ids = [...new Set((teacher_ids || []).map(Number).filter(Boolean))];
+    let changed = 0;
+    this.s.transaction(() => {
+      for (const id of ids) {
+        const t = this.getTeacher(id);
+        if (!t) continue;
+        const before = this.s.get('SELECT reason, notes FROM late_reasons WHERE teacher_id = ? AND date = ?', [id, date]);
+        if (!why) {
+          if (before) { this.s.run('DELETE FROM late_reasons WHERE teacher_id = ? AND date = ?', [id, date]); changed++; this.audit(actor, 'late.reason_clear', 'teacher', id, { teacher: t.name, date, ...before }, null, null); }
+          continue;
+        }
+        this.s.run(`INSERT INTO late_reasons(teacher_id, date, reason, notes, created_by, updated_at) VALUES(?,?,?,?,?,?)
+          ON CONFLICT(teacher_id, date) DO UPDATE SET reason = excluded.reason, notes = excluded.notes, created_by = excluded.created_by, updated_at = excluded.updated_at`,
+        [id, date, why, clean(notes), actor ? actor.full_name : null, this.now()]);
+        changed++;
+        this.audit(actor, 'late.reason', 'teacher', id, before ? { teacher: t.name, date, ...before } : null, { teacher: t.name, date, reason: why, notes: clean(notes) }, null);
+      }
+    });
+    return { changed };
+  }
+
   /** Mark (absent = true) or unmark several teachers as absent on one day. Teachers who came that day are skipped. */
   setAbsence({ date, teacher_ids, absent = true, notes } = {}, actor) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) throw new AppError('INVALID_DATE');
@@ -935,6 +977,8 @@ class Rasd {
       [cycle.id, from, to]).filter((r) => tIds.has(r.teacher_id));
     const absentSet = new Set(this.s.all('SELECT teacher_id, date FROM absences WHERE cycle_id = ? AND date >= ? AND date <= ?', [cycle.id, from, to])
       .filter((a) => tIds.has(a.teacher_id)).map((a) => `${a.teacher_id}|${a.date}`));
+    const lateWhy = new Map(this.s.all('SELECT teacher_id, date, reason, notes FROM late_reasons WHERE date >= ? AND date <= ?', [from, to])
+      .map((x) => [`${x.teacher_id}|${x.date}`, x]));
     const holidays = new Set(cycle.holidays);
     const isWorkday = (d) => d >= cycle.start_date && d <= cycle.end_date && cycle.work_days.includes(T.weekday(d)) && !holidays.has(d);
     const workdays = T.eachDate(from, to).filter(isWorkday);
@@ -982,7 +1026,9 @@ class Rasd {
         if (open) status = 'in';
         else if (incomplete) status = 'incomplete';
         const overtime = worked > cycle.overtime_after ? worked - cycle.overtime_after : 0;
+        const why = late ? lateWhy.get(`${t.id}|${d}`) : null;
         rows.push({ ...base, status, sessions: list.length, worked, first_in: firstIn, last_out: lastOut, late, early, overtime, open, incomplete,
+          late_reason: why ? why.reason : null, late_notes: why ? why.notes : null,
           records: list.map((r) => ({ id: r.id, check_in: r.check_in, check_out: r.check_out, status: r.status, source: r.source })) });
       }
     }

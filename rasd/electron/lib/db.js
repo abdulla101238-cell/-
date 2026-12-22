@@ -135,6 +135,20 @@ const MIGRATIONS = [
   );
   CREATE INDEX IF NOT EXISTS idx_abs_date ON absences(date);
   `,
+  // v5: reason for each late arrival (late = first check-in after start time + grace, e.g. after 07:10)
+  `
+  CREATE TABLE IF NOT EXISTS late_reasons (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    teacher_id INTEGER NOT NULL REFERENCES teachers(id) ON DELETE CASCADE,
+    date TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    notes TEXT,
+    created_by TEXT,
+    updated_at TEXT NOT NULL,
+    UNIQUE (teacher_id, date)
+  );
+  CREATE INDEX IF NOT EXISTS idx_late_date ON late_reasons(date);
+  `,
 ];
 
 class Store {

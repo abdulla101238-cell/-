@@ -216,3 +216,25 @@ test('encrypted persistence survives reopen', async () => {
   assert.throws(() => app2.login('admin', 'nope'), /INVALID_LOGIN/);
   await assert.rejects(Store.open({ file, key: crypto.randomBytes(32) }));
 });
+
+test('late reasons', async () => {
+  setTime(6, 7, 10);
+  const { app, admin } = await setup();
+  const a = app.createTeacher({ personal_no: '850101234', name: 'فاطمة أحمد' }, admin);
+  const b = app.createTeacher({ personal_no: '850101235', name: 'مريم علي' }, admin);
+  app.checkIn('850101234'); // 07:10 – on time (late only after 07:10)
+  setTime(6, 7, 11); app.checkIn('850101235'); // late
+  let day = app.lateDay({ date: '2026-12-06' });
+  assert.equal(day.threshold, '07:10');
+  assert.deepEqual(day.rows.map((r) => r.teacher_id), [b.id]);
+  assert.equal(day.rows[0].reason, null);
+  assert.deepEqual(app.setLateReason({ date: '2026-12-06', teacher_ids: [b.id], reason: 'ازدحام مروري', notes: 'شارع' }, admin), { changed: 1 });
+  app.setLateReason({ date: '2026-12-06', teacher_ids: [b.id], reason: 'موعد طبي' }, admin); // update
+  day = app.lateDay({ date: '2026-12-06' });
+  assert.equal(day.rows[0].reason, 'موعد طبي');
+  const row = app.dailySummary({ from: '2026-12-06', to: '2026-12-06' }).rows.find((r) => r.teacher_id === b.id);
+  assert.equal(row.late_reason, 'موعد طبي');
+  app.setLateReason({ date: '2026-12-06', teacher_ids: [b.id], reason: '' }, admin);
+  assert.equal(app.lateDay({ date: '2026-12-06' }).rows[0].reason, null);
+  assert.equal(app.listAudit({ action: 'late.' }).length, 3);
+});

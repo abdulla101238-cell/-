@@ -28,7 +28,7 @@ export async function api(channel, ...args) {
   throw err;
 }
 
-const READ_ONLY = /^(app:info|settings:(public|get)|kiosk:lookup|auth:(verify|session)|network:info|admins:list|cycles:(list|get)|work:get|teachers:(list|template)|attendance:(list|presentNow)|absence:day|stats:|export:|backup:(list|exportPortable))/;
+const READ_ONLY = /^(app:info|settings:(public|get)|kiosk:lookup|auth:(verify|session)|network:info|admins:list|cycles:(list|get)|work:get|teachers:(list|template)|attendance:(list|presentNow)|absence:day|late:day|stats:|export:|backup:(list|exportPortable))/;
 const listeners = new Set();
 export const onChange = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
 function notifyChange() { listeners.forEach((fn) => { try { fn(); } catch (_) { /* ignore */ } }); }

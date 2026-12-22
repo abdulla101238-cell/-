@@ -10,6 +10,7 @@ import Teachers from './pages/Teachers';
 import Attendance from './pages/Attendance';
 import PresentNow from './pages/PresentNow';
 import Absence from './pages/Absence';
+import Late from './pages/Late';
 import Reports from './pages/Reports';
 import Backup from './pages/Backup';
 import Settings from './pages/Settings';
@@ -41,6 +42,7 @@ function Root() {
         <Route path="attendance" element={<Attendance />} />
         <Route path="present" element={<PresentNow />} />
         <Route path="absence" element={<Absence />} />
+        <Route path="late" element={<Late />} />
         <Route path="reports" element={<Reports />} />
         <Route path="backup" element={<FullOnly><Backup /></FullOnly>} />
         <Route path="settings" element={<FullOnly><Settings /></FullOnly>} />

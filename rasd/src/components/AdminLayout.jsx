@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Users, ClipboardList, UserCheck, UserX, BarChart3, DatabaseBackup, Settings, LogOut, Monitor, Moon, Sun, Languages, Maximize2, Menu, X, WifiOff } from 'lucide-react';
+import { LayoutDashboard, Users, ClipboardList, UserCheck, UserX, Timer, BarChart3, DatabaseBackup, Settings, LogOut, Monitor, Moon, Sun, Languages, Maximize2, Menu, X, WifiOff } from 'lucide-react';
 import { useApp } from '../lib/app';
 import { api, setFullscreen } from '../lib/api';
 import { RasdLogo } from './ui';
@@ -11,6 +11,7 @@ const items = [
   { to: '/admin/attendance', icon: ClipboardList, key: 'nav_attendance' },
   { to: '/admin/present', icon: UserCheck, key: 'nav_present' },
   { to: '/admin/absence', icon: UserX, key: 'nav_absence' },
+  { to: '/admin/late', icon: Timer, key: 'nav_late' },
   { to: '/admin/reports', icon: BarChart3, key: 'nav_reports' },
   { to: '/admin/backup', icon: DatabaseBackup, key: 'nav_backup', fullOnly: true },
   { to: '/admin/settings', icon: Settings, key: 'nav_settings', fullOnly: true },

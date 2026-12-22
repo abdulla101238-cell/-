@@ -62,7 +62,13 @@ const D = {
 
   // nav
   nav_dashboard: ['لوحة التحكم', 'Dashboard'], nav_teachers: ['المعلمون والمعلمات', 'Teachers'], nav_attendance: ['سجل الحضور والانصراف', 'Attendance Log'],
-  nav_present: ['الموجودون حالياً', 'Present Now'], nav_absence: ['تسجيل الغياب', 'Absences'],
+  nav_present: ['الموجودون حالياً', 'Present Now'], nav_absence: ['تسجيل الغياب', 'Absences'], nav_late: ['أسباب التأخير', 'Late reasons'],
+  lt_title: ['أسباب التأخير', 'Late reasons'], lt_sub: ['يُعتبر تأخيراً كل حضور بعد الساعة {h} صباحاً — حدّد سبب التأخير لكل متأخرة', 'Late = arriving after {h} — pick a reason for each'],
+  lt_arrived: ['وقت الحضور', 'Arrived'], lt_reason: ['سبب التأخير', 'Reason'], lt_choose: ['— اختر السبب —', '— choose —'], lt_notesPh: ['ملاحظة (اختياري)', 'Note (optional)'],
+  lt_saved: ['تم حفظ سبب التأخير', 'Reason saved'], lt_cleared: ['تم مسح السبب', 'Reason cleared'], lt_pickFirst: ['اختر سبب التأخير أولاً', 'Pick a reason first'],
+  lt_count: ['المتأخرات', 'Late'], lt_done: ['تم تحديد السبب', 'Reason given'], lt_todo: ['بدون سبب', 'No reason yet'], lt_todoShort: ['بدون سبب', 'No reason'], lt_doneShort: ['محدد السبب', 'With reason'],
+  lt_empty: ['لا توجد حالات تأخير في هذا اليوم', 'No late arrivals this day'], lt_bulk: ['تحديد سبب للمحددات', 'Set reason for selected'], lt_holiday: ['(يوم إجازة — لا يُحتسب تأخير)', '(day off — no lateness)'],
+  col_late_reason: ['سبب التأخير', 'Late reason'],
   ab_title: ['تسجيل الغياب', 'Record absences'], ab_sub: ['الغياب لا يُحسب تلقائياً — سجّل هنا الغياب يدوياً لمن كان مطلوباً حضورها ولم تحضر', 'Nobody is counted absent automatically — mark absences here by hand'],
   ab_present: ['حاضرات', 'Present'], ab_absent: ['غائبة', 'Absent'], ab_absentMany: ['غياب مسجّل', 'Marked absent'], ab_none: ['لم تحضر', 'Did not come'], ab_noneMany: ['لم تحضر (بدون غياب)', 'Did not come (not marked)'],
   ab_mark: ['تسجيل غياب', 'Mark absent'], ab_undo: ['إلغاء الغياب', 'Undo'], ab_markSel: ['تسجيل غياب للمحددات', 'Mark selected absent'], ab_undoSel: ['إلغاء غياب المحددات', 'Undo selected'],
