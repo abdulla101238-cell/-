@@ -225,8 +225,8 @@ class Rasd {
     if (!this.verifyAdminPassword(actor.id, password)) throw new AppError('WRONG_PASSWORD');
     this.s.transaction(() => {
       // working hours & work period are settings, so they are kept
-      for (const tbl of ['attendance', 'cycle_teachers', 'kiosk_events', 'teachers', 'audit_log']) this.s.run(`DELETE FROM ${tbl}`);
-      this.s.run("DELETE FROM sqlite_sequence WHERE name IN ('attendance','kiosk_events','teachers','audit_log')");
+      for (const tbl of ['attendance', 'absences', 'cycle_teachers', 'kiosk_events', 'teachers', 'audit_log']) this.s.run(`DELETE FROM ${tbl}`);
+      this.s.run("DELETE FROM sqlite_sequence WHERE name IN ('attendance','absences','kiosk_events','teachers','audit_log')");
       this.audit(actor, 'system.wipe', 'system', null, null, null, null);
     });
     return true;
@@ -762,6 +762,52 @@ class Rasd {
     return 'incomplete';
   }
 
+  /* ───────────────────────────── manual absences ───────────────────────────── */
+  /** Every active teacher in the work period for one day: whether she came, and whether she was marked absent. */
+  absenceDay({ date } = {}) {
+    const d = date || this.today();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new AppError('INVALID_DATE');
+    const cycle = this.currentCycle();
+    if (!cycle) return { date: d, rows: [] };
+    const teachers = this.s.all(`SELECT t.* FROM teachers t JOIN cycle_teachers ct ON ct.teacher_id = t.id
+      WHERE ct.cycle_id = ? AND t.active = 1 ORDER BY t.name`, [cycle.id]);
+    const came = new Set(this.s.all('SELECT DISTINCT teacher_id FROM attendance WHERE deleted = 0 AND date = ?', [d]).map((r) => r.teacher_id));
+    const abs = new Map(this.s.all('SELECT * FROM absences WHERE cycle_id = ? AND date = ?', [cycle.id, d]).map((a) => [a.teacher_id, a]));
+    return {
+      date: d,
+      rows: teachers.map((t) => {
+        const a = abs.get(t.id);
+        return { teacher_id: t.id, personal_no: t.personal_no, name: t.name, school: t.school, subject: t.subject, group_name: t.group_name,
+          present: came.has(t.id), absent: !!a && !came.has(t.id), notes: a ? a.notes : null, marked_by: a ? a.created_by : null };
+      }),
+    };
+  }
+
+  /** Mark (absent = true) or unmark several teachers as absent on one day. Teachers who came that day are skipped. */
+  setAbsence({ date, teacher_ids, absent = true, notes } = {}, actor) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) throw new AppError('INVALID_DATE');
+    const cycle = this.currentCycle();
+    if (!cycle) throw new AppError('NO_ACTIVE_CYCLE');
+    const ids = [...new Set((teacher_ids || []).map(Number).filter(Boolean))];
+    let changed = 0; let skipped = 0;
+    this.s.transaction(() => {
+      for (const id of ids) {
+        const t = this.getTeacher(id);
+        if (!t) continue;
+        if (absent) {
+          if (this.s.get('SELECT 1 AS x FROM attendance WHERE deleted = 0 AND teacher_id = ? AND date = ?', [id, date])) { skipped++; continue; }
+          const r = this.s.run(`INSERT OR IGNORE INTO absences(cycle_id, teacher_id, date, notes, created_by, created_at) VALUES(?,?,?,?,?,?)`,
+            [cycle.id, id, date, clean(notes), actor ? actor.full_name : null, this.now()]);
+          if (r.changes) { changed++; this.audit(actor, 'absence.add', 'teacher', id, null, { teacher: t.name, date }, notes); }
+        } else {
+          const r = this.s.run('DELETE FROM absences WHERE cycle_id = ? AND teacher_id = ? AND date = ?', [cycle.id, id, date]);
+          if (r.changes) { changed++; this.audit(actor, 'absence.remove', 'teacher', id, { teacher: t.name, date }, null, notes); }
+        }
+      }
+    });
+    return { changed, skipped };
+  }
+
   addRecord({ teacher_id, date, check_in, check_out, notes, cycle_id }, reason, actor) {
     if (!clean(reason)) throw new AppError('REASON_REQUIRED');
     const t = this.getTeacher(teacher_id);
@@ -869,8 +915,8 @@ class Rasd {
   }
 
   /**
-   * Builds one row per teacher per day in the range. Days without attendance that are working days
-   * (and not in the future) are reported as absences. Only closed records count toward worked minutes.
+   * Builds one row per teacher per day in the range: days with attendance, and days an admin marked
+   * the teacher absent by hand (absences are never assumed). Only closed records count toward worked minutes.
    */
   dailySummary({ cycleId, from, to, filters = {}, includeAbsent = true } = {}) {
     const cycle = cycleId ? this.getCycle(cycleId) : this.currentCycle();
@@ -887,6 +933,8 @@ class Rasd {
     const tIds = new Set(teachers.map((t) => t.id));
     const recs = this.s.all(`SELECT * FROM attendance WHERE cycle_id = ? AND deleted = 0 AND date >= ? AND date <= ? ORDER BY COALESCE(check_in, check_out)`,
       [cycle.id, from, to]).filter((r) => tIds.has(r.teacher_id));
+    const absentSet = new Set(this.s.all('SELECT teacher_id, date FROM absences WHERE cycle_id = ? AND date >= ? AND date <= ?', [cycle.id, from, to])
+      .filter((a) => tIds.has(a.teacher_id)).map((a) => `${a.teacher_id}|${a.date}`));
     const holidays = new Set(cycle.holidays);
     const isWorkday = (d) => d >= cycle.start_date && d <= cycle.end_date && cycle.work_days.includes(T.weekday(d)) && !holidays.has(d);
     const workdays = T.eachDate(from, to).filter(isWorkday);
@@ -899,8 +947,9 @@ class Rasd {
     const startMin = T.hmToMin(cycle.start_time); const endMin = T.hmToMin(cycle.end_time);
     const rows = [];
     for (const t of teachers) {
-      const dates = new Set(workdays.filter((d) => d <= today));
+      const dates = new Set();
       for (const k of byKey.keys()) if (k.startsWith(`${t.id}|`)) dates.add(k.split('|')[1]);
+      if (includeAbsent) for (const k of absentSet) if (k.startsWith(`${t.id}|`)) dates.add(k.split('|')[1]);
       for (const d of [...dates].sort()) {
         const list = byKey.get(`${t.id}|${d}`) || [];
         const base = {
@@ -908,7 +957,7 @@ class Rasd {
           school: t.school, subject: t.subject, group_name: t.group_name, active: t.active, workday: isWorkday(d),
         };
         if (!list.length) {
-          if (!includeAbsent || !participants.has(t.id) || !t.active) continue;
+          if (!includeAbsent || !absentSet.has(`${t.id}|${d}`)) continue;
           rows.push({ ...base, status: 'absent', sessions: 0, worked: 0, first_in: null, last_out: null, late: 0, early: 0, overtime: 0, open: 0, incomplete: 0 });
           continue;
         }
@@ -962,11 +1011,10 @@ class Rasd {
       m.incomplete += r.incomplete;
       m.in_now += r.open;
     }
-    const workdaysSoFar = ds.workdays.filter((d) => d <= this.today()).length;
     const rows = [...map.values()].map((m) => ({
       ...m,
       avg: m.present_days ? Math.round(m.worked / m.present_days) : 0,
-      attendance_rate: workdaysSoFar ? Math.round(((workdaysSoFar - m.absent_days) / workdaysSoFar) * 1000) / 10 : null,
+      attendance_rate: (m.present_days + m.absent_days) ? Math.round((m.present_days / (m.present_days + m.absent_days)) * 1000) / 10 : null,
     }));
     return { ...ds, totals: rows };
   }
@@ -1006,9 +1054,10 @@ class Rasd {
     const tRows = todaySum.rows;
     const presentRows = tRows.filter((r) => r.status !== 'absent');
     const presentToday = presentRows.length;
+    const absentRowsToday = tRows.filter((r) => r.status === 'absent');
     const inNow = this.s.get("SELECT COUNT(DISTINCT teacher_id) AS n FROM attendance WHERE cycle_id = ? AND status='open' AND deleted=0", [cycle.id]).n;
     const leftToday = presentRows.filter((r) => !r.open).length;
-    const absentToday = Math.max(0, totalTeachers - presentRows.filter((r) => participants.some((p) => p.id === r.teacher_id)).length);
+    const absentToday = absentRowsToday.length;
     const lateToday = presentRows.filter((r) => r.late > 0).length;
     const incompleteAll = this.s.get("SELECT COUNT(*) AS n FROM attendance WHERE cycle_id = ? AND status='incomplete' AND deleted=0", [cycle.id]).n;
     const todayMinutes = presentRows.reduce((s, r) => s + r.worked, 0);
@@ -1030,11 +1079,11 @@ class Rasd {
         hours: Math.round((dr.reduce((s, r) => s + r.worked, 0) / 60) * 10) / 10,
       };
     });
-    // include non-working days that had attendance
-    const extra = [...new Set(rangePresent.map((r) => r.date))].filter((d) => !daily.some((x) => x.date === d));
+    // include non-working days that had attendance or recorded absences
+    const extra = [...new Set(range.rows.map((r) => r.date))].filter((d) => !daily.some((x) => x.date === d));
     for (const d of extra) {
       const dr = range.rows.filter((r) => r.date === d);
-      daily.push({ date: d, weekday: T.weekday(d), present: dr.length, absent: 0, late: 0,
+      daily.push({ date: d, weekday: T.weekday(d), present: dr.filter((r) => r.status !== 'absent').length, absent: dr.filter((r) => r.status === 'absent').length, late: 0,
         hours: Math.round((dr.reduce((s, r) => s + r.worked, 0) / 60) * 10) / 10 });
     }
     daily.sort((a, b) => a.date.localeCompare(b.date));

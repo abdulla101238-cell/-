@@ -44,7 +44,7 @@ export default function Dashboard() {
           <Stat label={t('k_present')} value={k.presentToday} icon={UserCheck} accent="text-ok-500" />
           <Stat label={t('k_in')} value={k.inNow} icon={Activity} accent="text-ok-500" onClick={() => nav('/admin/present')} />
           <Stat label={t('k_left')} value={k.leftToday} icon={LogOut} accent="text-navy-500" />
-          <Stat label={t('k_absent')} value={k.absentToday} icon={UserX} accent="text-bad-500" />
+          <Stat label={t('k_absent')} value={k.absentToday} icon={UserX} accent="text-bad-500" onClick={() => nav('/admin/absence')} />
           <Stat label={t('k_late')} value={k.lateToday} icon={Timer} accent="text-gold-600" />
           <Stat label={t('k_notOut')} value={k.notCheckedOut} icon={AlertTriangle} accent="text-bad-500" sub={k.incomplete ? `${t('k_incomplete')}: ${k.incomplete}` : null} onClick={() => nav('/admin/attendance?status=incomplete')} />
           <Stat label={t('k_todayHours')} value={hours1(k.todayMinutes)} icon={Clock} sub={durLong(k.todayMinutes, lang)} />

@@ -132,6 +132,8 @@ function createHandlers(ctx) {
   adm('attendance:delete', ([id, reason], m) => ctx.svc.deleteRecord(id, reason, m.admin));
   adm('attendance:bulkClose', ([d, reason], m) => ctx.svc.bulkClose(d, reason, m.admin));
   adm('attendance:presentNow', () => ctx.svc.presentNow(), true);
+  adm('absence:day', ([q]) => ctx.svc.absenceDay(q || {}), true);
+  adm('absence:set', ([d], m) => ctx.svc.setAbsence(d || {}, m.admin));
 
   adm('stats:dashboard', ([q]) => ctx.svc.dashboard(q || {}), true);
   adm('stats:daily', ([q]) => { const r = ctx.svc.dailySummary(q || {}); return { cycle: r.cycle, rows: r.rows, workdays: r.workdays, from: r.from, to: r.to }; }, true);

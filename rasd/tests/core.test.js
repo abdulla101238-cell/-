@@ -68,7 +68,7 @@ test('check-in / check-out flow with multiple sessions and hour calculation', as
   const fatima = tot.totals.find((t) => t.name === 'فاطمة أحمد');
   assert.equal(fatima.worked, 325);
   assert.equal(fatima.present_days, 1);
-  assert.equal(fatima.absent_days, 1); // today (Monday) not present yet
+  assert.equal(fatima.absent_days, 0); // absences are never assumed – only entered by hand
   assert.equal(fatima.early, 60);
 
   // admin fixes the incomplete record -> counted afterwards and audited
@@ -91,6 +91,39 @@ test('check-in / check-out flow with multiple sessions and hour calculation', as
 
   const subj = app.groupTotals('subject', {});
   assert.equal(subj.rows.length, 2);
+});
+
+test('absences are entered by hand only', async () => {
+  setTime(6, 7, 5);
+  const { app, admin } = await setup();
+  const a = app.createTeacher({ personal_no: '850101234', name: 'فاطمة أحمد', subject: 'رياضيات' }, admin);
+  const b = app.createTeacher({ personal_no: '850101235', name: 'مريم علي', subject: 'علوم' }, admin);
+  app.checkIn('850101234');
+  setTime(8, 9, 0); // two working days later, nobody marked absent
+  let tot = app.teacherTotals({}).totals;
+  assert.equal(tot.find((t) => t.teacher_id === b.id).absent_days, 0);
+  assert.equal(app.dashboard({}).kpi.absentToday, 0);
+  assert.equal(app.dailySummary({}).rows.filter((r) => r.status === 'absent').length, 0);
+
+  // mark both absent today: the one who came is skipped
+  app.checkIn('850101234');
+  const r = app.setAbsence({ date: '2026-12-08', teacher_ids: [a.id, b.id], notes: 'غياب' }, admin);
+  assert.deepEqual(r, { changed: 1, skipped: 1 });
+  assert.deepEqual(app.setAbsence({ date: '2026-12-08', teacher_ids: [b.id] }, admin), { changed: 0, skipped: 0 }); // already marked
+  const day = app.absenceDay({ date: '2026-12-08' });
+  assert.equal(day.rows.find((x) => x.teacher_id === b.id).absent, true);
+  assert.equal(day.rows.find((x) => x.teacher_id === a.id).present, true);
+  assert.equal(app.dashboard({}).kpi.absentToday, 1);
+  tot = app.teacherTotals({}).totals;
+  assert.equal(tot.find((t) => t.teacher_id === b.id).absent_days, 1);
+  assert.equal(tot.find((t) => t.teacher_id === b.id).attendance_rate, 0);
+  assert.equal(tot.find((t) => t.teacher_id === a.id).attendance_rate, 100);
+  // a past day on a weekend can be marked too, and undone
+  app.setAbsence({ date: '2026-12-05', teacher_ids: [b.id] }, admin);
+  assert.equal(app.teacherTotals({ from: '2026-12-05', to: '2026-12-08' }).totals.find((t) => t.teacher_id === b.id).absent_days, 2);
+  assert.deepEqual(app.setAbsence({ date: '2026-12-05', teacher_ids: [b.id], absent: false }, admin), { changed: 1, skipped: 0 });
+  assert.equal(app.listAudit({ action: 'absence' }).length, 3);
+  assert.throws(() => app.setAbsence({ date: 'x', teacher_ids: [b.id] }, admin), /INVALID_DATE/);
 });
 
 test('overtime after 7.5 hours, sessions and wipe', async () => {

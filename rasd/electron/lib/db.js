@@ -121,6 +121,20 @@ const MIGRATIONS = [
   `
   ALTER TABLE admins ADD COLUMN role TEXT NOT NULL DEFAULT 'full';
   `,
+  // v4: absences are entered by hand (not every teacher marks every day) – nothing is counted absent automatically
+  `
+  CREATE TABLE IF NOT EXISTS absences (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    cycle_id INTEGER NOT NULL REFERENCES cycles(id) ON DELETE CASCADE,
+    teacher_id INTEGER NOT NULL REFERENCES teachers(id) ON DELETE CASCADE,
+    date TEXT NOT NULL,
+    notes TEXT,
+    created_by TEXT,
+    created_at TEXT NOT NULL,
+    UNIQUE (cycle_id, teacher_id, date)
+  );
+  CREATE INDEX IF NOT EXISTS idx_abs_date ON absences(date);
+  `,
 ];
 
 class Store {

@@ -62,7 +62,12 @@ const D = {
 
   // nav
   nav_dashboard: ['لوحة التحكم', 'Dashboard'], nav_teachers: ['المعلمون والمعلمات', 'Teachers'], nav_attendance: ['سجل الحضور والانصراف', 'Attendance Log'],
-  nav_present: ['الموجودون حالياً', 'Present Now'], nav_cycles: ['أوقات الدوام', 'Working hours'], nav_reports: ['التقارير والإحصائيات', 'Reports'],
+  nav_present: ['الموجودون حالياً', 'Present Now'], nav_absence: ['تسجيل الغياب', 'Absences'],
+  ab_title: ['تسجيل الغياب', 'Record absences'], ab_sub: ['الغياب لا يُحسب تلقائياً — سجّل هنا الغياب يدوياً لمن كان مطلوباً حضورها ولم تحضر', 'Nobody is counted absent automatically — mark absences here by hand'],
+  ab_present: ['حاضرات', 'Present'], ab_absent: ['غائبة', 'Absent'], ab_absentMany: ['غياب مسجّل', 'Marked absent'], ab_none: ['لم تحضر', 'Did not come'], ab_noneMany: ['لم تحضر (بدون غياب)', 'Did not come (not marked)'],
+  ab_mark: ['تسجيل غياب', 'Mark absent'], ab_undo: ['إلغاء الغياب', 'Undo'], ab_markSel: ['تسجيل غياب للمحددات', 'Mark selected absent'], ab_undoSel: ['إلغاء غياب المحددات', 'Undo selected'],
+  ab_marked: ['تم تسجيل الغياب', 'Marked absent'], ab_unmarked: ['تم إلغاء الغياب', 'Absence removed'], ab_skipped: ['تم تجاهل {n} لأنهن حضرن', '{n} skipped (they came)'],
+  ab_empty: ['لا توجد أسماء في هذه القائمة', 'Nobody in this list'], ab_by: ['سجّلته', 'Marked by'], ab_prev: ['اليوم السابق', 'Previous day'], ab_next: ['اليوم التالي', 'Next day'], ab_today: ['اليوم', 'Today'], nav_cycles: ['أوقات الدوام', 'Working hours'], nav_reports: ['التقارير والإحصائيات', 'Reports'],
   nav_audit: ['سجل التعديلات', 'Audit Log'], nav_backup: ['النسخ الاحتياطي', 'Backup & Restore'], nav_settings: ['إعدادات النظام', 'Settings'],
   nav_alerts: ['تنبيهات الشاشة', 'Kiosk Alerts'], adminPanel: ['لوحة الإدارة', 'Admin Panel'], currentCycle: ['فترة العمل', 'Work period'],
   noCycle: ['لم تُضبط أوقات الدوام بعد', 'Working hours are not set yet'],
@@ -122,7 +127,7 @@ const D = {
   // dashboard
   dash_title: ['لوحة التحكم الرئيسية', 'Dashboard'], dash_today: ['مؤشرات اليوم', 'Today'], dash_range: ['مؤشرات الفترة', 'Period'],
   k_total: ['إجمالي المعلمين', 'Total teachers'], k_present: ['حضروا اليوم', 'Present today'], k_in: ['الموجودون حالياً', 'Currently in'],
-  k_left: ['المنصرفون', 'Checked out'], k_absent: ['لم يحضروا', 'Not present'], k_late: ['المتأخرون', 'Late'],
+  k_left: ['المنصرفون', 'Checked out'], k_absent: ['الغياب المسجّل', 'Marked absent'], k_late: ['المتأخرون', 'Late'],
   k_notOut: ['لم يسجلوا الانصراف', 'Not checked out'], k_rate: ['نسبة الحضور', 'Attendance rate'], k_todayHours: ['ساعات العمل اليوم', 'Hours today'],
   k_rangeHours: ['ساعات الفترة', 'Period hours'], k_cycleHours: ['إجمالي ساعات فترة العمل', 'Work period total hours'], k_avg: ['متوسط ساعات اليوم للمعلم', 'Avg daily hours'],
   k_incomplete: ['سجلات غير مكتملة', 'Incomplete records'], k_rangeRate: ['نسبة الحضور للفترة', 'Period attendance'], k_rangeAbsent: ['حالات الغياب', 'Absences'],
