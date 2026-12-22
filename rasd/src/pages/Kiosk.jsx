@@ -7,6 +7,7 @@ import { translate } from '../lib/i18n';
 import { play } from '../lib/sound';
 import { fmtDateLong, fmtTime12, durLong } from '../lib/format';
 import { KIOSK_LATE_REASONS, EARLY_REASONS } from '../lib/lateReasons';
+import { watchForUpdates, reloadLatest } from '../lib/update';
 import { RasdLogo, OrgLogo } from '../components/ui';
 
 function Clock({ lang, compact = false }) {
@@ -52,17 +53,16 @@ export default function Kiosk() {
   const [exitOpen, setExitOpen] = useState(false);
   const [reloading, setReloading] = useState(false);
   // load the newest version of the system (after an update was published)
-  const hardReload = async () => {
-    setReloading(true);
-    try {
-      if ('serviceWorker' in navigator) for (const r of await navigator.serviceWorker.getRegistrations()) { try { await r.update(); } catch (_) { /* ignore */ } }
-      if (window.caches) for (const k of await caches.keys()) await caches.delete(k);
-    } catch (_) { /* ignore */ }
-    const u = new URL(location.href);
-    u.searchParams.set('v', Date.now().toString(36));
-    location.replace(u.toString());
-  };
+  const hardReload = async () => { setReloading(true); await reloadLatest(); };
+  // a new version was published: reload by itself as soon as nobody is using the screen
+  const [updateReady, setUpdateReady] = useState(false);
+  useEffect(() => watchForUpdates(() => setUpdateReady(true)), []);
   const [lateAsk, setLateAsk] = useState(null); // { kind: 'in'|'out', name, minutes } while asking for a late / early-leave reason
+  useEffect(() => {
+    if (!updateReady || id || result || lateAsk || busy || exitOpen) return undefined;
+    const h = setTimeout(() => { setReloading(true); reloadLatest(); }, 3000); // still idle 3 s later
+    return () => clearTimeout(h);
+  }, [updateReady, id, result, lateAsk, busy, exitOpen]);
   const idleRef = useRef();
   const resultTimer = useRef();
   const inputRef = useRef();

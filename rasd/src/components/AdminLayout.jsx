@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { watchForUpdates, reloadLatest } from '../lib/update';
 import { LayoutDashboard, Users, ClipboardList, UserCheck, UserX, Timer, BarChart3, DatabaseBackup, Settings, LogOut, Monitor, Moon, Sun, Languages, Maximize2, Menu, X, WifiOff } from 'lucide-react';
 import { useApp } from '../lib/app';
 import { api, setFullscreen } from '../lib/api';
@@ -22,6 +23,8 @@ export default function AdminLayout() {
   const nav = useNavigate();
   const loc = useLocation();
   const [menu, setMenu] = useState(false);
+  const [updateReady, setUpdateReady] = useState(false);
+  useEffect(() => watchForUpdates(() => setUpdateReady(true)), []);
   useEffect(() => setMenu(false), [loc.pathname]);
 
   useEffect(() => {
@@ -68,6 +71,12 @@ export default function AdminLayout() {
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         {!online && <div className="flex items-center justify-center gap-2 bg-bad-500 py-1.5 text-xs font-semibold text-white"><WifiOff className="size-4" />{t('offline')}</div>}
+        {updateReady && (
+          <div className="flex items-center justify-center gap-3 bg-gold-400 px-3 py-1.5 text-xs font-semibold text-navy-950">
+            <span>{t('updateReady')}</span>
+            <button onClick={reloadLatest} className="rounded-lg bg-navy-900 px-3 py-1 text-white hover:bg-navy-800">{t('updateNow')}</button>
+          </div>
+        )}
         <header className="flex h-[calc(4rem_+_env(safe-area-inset-top))] shrink-0 pt-[env(safe-area-inset-top)] items-center justify-between gap-2 border-b border-navy-100 bg-white/70 px-3 backdrop-blur dark:border-navy-800 dark:bg-navy-900/60 md:px-6">
           <button onClick={() => setMenu(true)} className="flex size-9 items-center justify-center rounded-xl hover:bg-navy-50 dark:hover:bg-navy-800 lg:hidden"><Menu className="size-5" /></button>
           <div className="hidden truncate text-sm text-navy-400 md:block">{lang === 'en' ? pub && pub.schoolNameEn : pub && pub.schoolName} — <span className="text-navy-600 dark:text-navy-200">{lang === 'en' ? pub && pub.committeeNameEn : pub && pub.committeeName}</span></div>

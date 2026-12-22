@@ -63,6 +63,7 @@ const D = {
   // nav
   nav_dashboard: ['لوحة التحكم', 'Dashboard'], nav_teachers: ['المعلمون والمعلمات', 'Teachers'], nav_attendance: ['سجل الحضور والانصراف', 'Attendance Log'],
   nav_present: ['الموجودون حالياً', 'Present Now'], nav_absence: ['تسجيل الغياب', 'Absences'], nav_late: ['أسباب التأخير', 'Late reasons'],
+  updateReady: ['يتوفر تحديث جديد للنظام', 'A new version of the system is available'], updateNow: ['تحديث الآن', 'Update now'],
   kiosk_earlyMsg: ['انصراف قبل نهاية الدوام ({t}) — المتبقي: {d}', 'You are leaving {d} before the end of the day ({t})'], kiosk_earlyChoose: ['يُرجى اختيار سبب الانصراف ثم الضغط على «تسجيل الانصراف»', 'Please choose the reason, then press Check out'], kiosk_earlyReason: ['سبب الانصراف', 'Reason'],
   col_early_reason: ['سبب الانصراف المبكر', 'Early leave reason'], a_earlyReason: ['سبب الانصراف المبكر', 'Early leave reason'], a_none: ['— لا يوجد —', '— none —'],
   kiosk_reload: ['تحديث', 'Update'], kiosk_reloadHint: ['تحميل آخر نسخة من النظام', 'Load the latest version of the system'],
