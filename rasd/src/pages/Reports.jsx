@@ -80,11 +80,11 @@ export default function Reports() {
   const columns = useMemo(() => {
     const pick = (...keys) => [C.index, ...keys.map((k) => C[k])];
     switch (effective) {
-      case 'daily': return pick('personal_no', 'name', 'subject', 'school', 'first_in', 'last_out', 'worked', 'overtime', 'late', 'late_reason', 'early', 'dstatus');
-      case 'all': return pick('date', 'weekday', 'personal_no', 'name', 'subject', 'school', 'first_in', 'last_out', 'worked', 'overtime', 'late', 'late_reason', 'early', 'dstatus');
+      case 'daily': return pick('personal_no', 'name', 'subject', 'school', 'first_in', 'last_out', 'worked', 'overtime', 'late', 'late_reason', 'early', 'early_reason', 'dstatus');
+      case 'all': return pick('date', 'weekday', 'personal_no', 'name', 'subject', 'school', 'first_in', 'last_out', 'worked', 'overtime', 'late', 'late_reason', 'early', 'early_reason', 'dstatus');
       case 'overtime': return pick('date', 'weekday', 'personal_no', 'name', 'subject', 'school', 'first_in', 'last_out', 'worked', 'overtime');
-      case 'teacher': return pick('date', 'weekday', 'first_in', 'last_out', 'worked', 'overtime', 'late', 'late_reason', 'early', 'dstatus');
-      case 'absence': return pick('date', 'weekday', 'personal_no', 'name', 'subject', 'school', 'kind', 'first_in', 'last_out', 'late', 'late_reason', 'early');
+      case 'teacher': return pick('date', 'weekday', 'first_in', 'last_out', 'worked', 'overtime', 'late', 'late_reason', 'early', 'early_reason', 'dstatus');
+      case 'absence': return pick('date', 'weekday', 'personal_no', 'name', 'subject', 'school', 'kind', 'first_in', 'last_out', 'late', 'late_reason', 'early', 'early_reason');
       case 'totals': case 'final': return pick('personal_no', 'name', 'subject', 'school', 'present_days', 'absent_days', 'attendance_rate', 'tworked', 'avg', 'overtime_days', 'tovertime', 'late_days', 'tlate', 'early_days', 'tearly', 'incomplete');
       case 'present': return pick('personal_no', 'name', 'subject', 'school', 'since', 'elapsed');
       case 'notout': return pick('date', 'personal_no', 'name', 'subject', 'check_in', 'rstatus');
@@ -294,6 +294,7 @@ function colDefs(t, lang) {
     worked: { key: 'worked', label: t('col_worked'), value: (r) => r.worked, exportValue: (r) => dur(r.worked), render: (r) => <span className="font-semibold tabular-nums">{r.status === 'absent' ? '—' : dur(r.worked)}</span> },
     tworked: { key: 'tworked', label: t('col_worked'), value: (r) => r.worked, exportValue: (r) => dur(r.worked), render: (r) => <span className="font-bold tabular-nums">{dur(r.worked)}</span> },
     minutes: { key: 'minutes', label: t('col_minutes'), value: (r) => r.minutes, exportValue: (r) => (r.minutes == null ? '' : dur(r.minutes)), render: (r) => (r.minutes == null ? '—' : dur(r.minutes)) },
+    early_reason: { key: 'early_reason', label: t('col_early_reason'), value: (r) => ((r.kind == null || r.kind === 'early') && r.early_reason ? [r.early_reason, r.early_notes].filter(Boolean).join(' — ') : ''), render: (r) => ((r.kind == null || r.kind === 'early') && r.early_reason ? <span className="text-sm">{r.early_reason}{r.early_notes ? <span className="text-navy-400"> — {r.early_notes}</span> : null}</span> : '') },
     late_reason: { key: 'late_reason', label: t('col_late_reason'), value: (r) => ((r.late && (r.kind == null || r.kind === 'late')) ? [r.late_reason, r.late_notes].filter(Boolean).join(' — ') : ''), render: (r) => ((r.late && (r.kind == null || r.kind === 'late')) ? (r.late_reason ? <span className="text-sm">{r.late_reason}{r.late_notes ? <span className="text-navy-400"> — {r.late_notes}</span> : null}</span> : <span className="text-xs text-bad-500">—</span>) : '') },
     late: { key: 'late', label: t('col_late'), value: (r) => r.late, exportValue: (r) => (r.late ? dur(r.late) : ''), render: (r) => minCell(r.late) },
     early: { key: 'early', label: t('col_early'), value: (r) => r.early, exportValue: (r) => (r.early ? dur(r.early) : ''), render: (r) => minCell(r.early) },

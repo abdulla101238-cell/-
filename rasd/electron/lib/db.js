@@ -149,6 +149,11 @@ const MIGRATIONS = [
   );
   CREATE INDEX IF NOT EXISTS idx_late_date ON late_reasons(date);
   `,
+  // v6: reason for checking out before the end of the working day (saved on that record)
+  `
+  ALTER TABLE attendance ADD COLUMN early_reason TEXT;
+  ALTER TABLE attendance ADD COLUMN early_notes TEXT;
+  `,
 ];
 
 class Store {

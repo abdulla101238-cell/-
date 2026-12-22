@@ -650,12 +650,23 @@ class Rasd {
     return m > cycle.late_grace ? m : 0;
   }
 
+  /** Minutes left until the end of the working day if this check-out happened now, else 0. */
+  _earlyIfNow(cycle) {
+    if (!cycle) return 0;
+    const today = this.today();
+    if (!cycle.work_days.includes(T.weekday(today)) || (cycle.holidays || []).includes(today)) return 0;
+    const left = T.hmToMin(cycle.end_time) - T.minuteOfDay(this.now());
+    return left > 0 ? left : 0;
+  }
+
   kioskLookup(raw) {
     this.markStaleIncomplete();
     const t = this._resolveTeacher(raw);
     const open = this._openRecord(t.id);
     const today = this.today();
-    const lateMinutes = open ? 0 : this._lateIfNow(t.id, this.currentCycle());
+    const cyc = this.currentCycle();
+    const lateMinutes = open ? 0 : this._lateIfNow(t.id, cyc);
+    const earlyMinutes = open ? this._earlyIfNow(cyc) : 0;
     const incomplete = this.s.get("SELECT COUNT(*) AS n FROM attendance WHERE teacher_id=? AND status='incomplete' AND deleted=0", [t.id]).n;
     return {
       name: t.name,
@@ -665,6 +676,7 @@ class Rasd {
       todayMinutes: this._dayClosedMinutes(t.id, today),
       pendingIncomplete: incomplete,
       lateMinutes,
+      earlyMinutes,
     };
   }
 
@@ -707,7 +719,7 @@ class Rasd {
     });
   }
 
-  checkOut(raw) {
+  checkOut(raw, { earlyReason, earlyNotes } = {}) {
     this.markStaleIncomplete();
     const t = this._resolveTeacher(raw);
     const st = this.getSettings();
@@ -721,10 +733,13 @@ class Rasd {
     if ((T.parseDateTime(now) - T.parseDateTime(open.check_in)) / 1000 < st.minActionGapSec) {
       throw new AppError('TOO_SOON', { name: t.name, since: open.check_in });
     }
-    this.s.run("UPDATE attendance SET check_out = ?, status = 'closed', updated_at = ? WHERE id = ?", [now, now, open.id]);
+    const earlyMinutes = open.date === this.today() ? this._earlyIfNow(this.getCycle(open.cycle_id)) : 0;
+    const why = earlyMinutes ? clean(earlyReason) : null;
+    this.s.run("UPDATE attendance SET check_out = ?, status = 'closed', early_reason = ?, early_notes = ?, updated_at = ? WHERE id = ?",
+      [now, why ? why.slice(0, 100) : null, why && clean(earlyNotes) ? clean(earlyNotes).slice(0, 300) : null, now, open.id]);
     const sessionMinutes = T.diffMinutes(open.check_in, now);
     return {
-      id: open.id, name: t.name, checkIn: open.check_in, time: now, sessionMinutes,
+      id: open.id, name: t.name, checkIn: open.check_in, time: now, sessionMinutes, earlyMinutes, earlyReason: why,
       dayMinutes: this._dayClosedMinutes(t.id, open.date),
     };
   }
@@ -890,7 +905,7 @@ class Rasd {
     });
   }
 
-  updateRecord(id, { check_in, check_out, notes, date }, reason, actor) {
+  updateRecord(id, { check_in, check_out, notes, date, early_reason, early_notes }, reason, actor) {
     if (!clean(reason)) throw new AppError('REASON_REQUIRED');
     const before = this.getRecord(id);
     if (!before || before.deleted) throw new AppError('NOT_FOUND');
@@ -903,8 +918,11 @@ class Rasd {
     const status = this._statusFor(d, ci, co);
     const t = this.getTeacher(before.teacher_id);
     this.s.transaction(() => {
-      this.s.run(`UPDATE attendance SET date=?, check_in=?, check_out=?, status=?, notes=?, source=CASE WHEN source='kiosk' THEN 'edited' ELSE source END, updated_at=? WHERE id=?`,
-        [d, ci, co, status, notes !== undefined ? clean(notes) : before.notes, this.now(), id]);
+      this.s.run(`UPDATE attendance SET date=?, check_in=?, check_out=?, status=?, notes=?, early_reason=?, early_notes=?, source=CASE WHEN source='kiosk' THEN 'edited' ELSE source END, updated_at=? WHERE id=?`,
+        [d, ci, co, status, notes !== undefined ? clean(notes) : before.notes,
+          early_reason !== undefined ? clean(early_reason) : before.early_reason,
+          early_notes !== undefined ? clean(early_notes) : (early_reason !== undefined && !clean(early_reason) ? null : before.early_notes),
+          this.now(), id]);
       this.audit(actor, 'attendance.update', 'attendance', id, { ...before, teacher: t && t.name }, { ...this.getRecord(id), teacher: t && t.name }, reason);
     });
     return this.getRecord(id);
@@ -1049,7 +1067,9 @@ class Rasd {
         const why = late ? lateWhy.get(`${t.id}|${d}`) : null;
         rows.push({ ...base, status, sessions: list.length, worked, first_in: firstIn, last_out: lastOut, late, early, overtime, open, incomplete,
           late_reason: why ? why.reason : null, late_notes: why ? why.notes : null,
-          records: list.map((r) => ({ id: r.id, check_in: r.check_in, check_out: r.check_out, status: r.status, source: r.source })) });
+          early_reason: (() => { const x = [...list].reverse().find((y) => y.early_reason); return x ? x.early_reason : null; })(),
+          early_notes: (() => { const x = [...list].reverse().find((y) => y.early_reason); return x ? x.early_notes : null; })(),
+          records: list.map((r) => ({ id: r.id, check_in: r.check_in, check_out: r.check_out, status: r.status, source: r.source, early_reason: r.early_reason })) });
       }
     }
     return { cycle, rows, workdays, teachers, from, to, participants };

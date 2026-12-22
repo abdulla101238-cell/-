@@ -5,6 +5,7 @@ import { useApp, useLive } from '../lib/app';
 import DataTable from '../components/DataTable';
 import { PageHeader, Button, Modal, Field, Input, Textarea, Select, Badge, IconButton, ConfirmDialog } from '../components/ui';
 import { todayStr, addDays, hm, dur, fmtDate } from '../lib/format';
+import { EARLY_REASONS } from '../lib/lateReasons';
 
 const statusTone = { open: 'green', closed: 'navy', incomplete: 'red' };
 
@@ -40,6 +41,7 @@ export default function Attendance() {
     { key: 'minutes', label: t('duration'), value: (r) => r.minutes, exportValue: (r) => (r.minutes == null ? '' : dur(r.minutes)), render: (r) => <span className="tabular-nums">{r.minutes == null ? '—' : dur(r.minutes)}</span> },
     { key: 'status', label: t('status'), value: (r) => t(`s_${r.status}`), render: (r) => <Badge tone={statusTone[r.status]}>{t(`s_${r.status}`)}</Badge> },
     { key: 'source', label: t('source'), value: (r) => t(`src_${r.source}`), render: (r) => <span className="text-xs text-navy-400">{t(`src_${r.source}`)}</span> },
+    { key: 'early_reason', label: t('col_early_reason'), value: (r) => [r.early_reason, r.early_notes].filter(Boolean).join(' — '), render: (r) => (r.early_reason ? <span className="text-xs">{r.early_reason}{r.early_notes ? <span className="text-navy-400"> — {r.early_notes}</span> : null}</span> : '') },
     { key: 'notes', label: t('notes'), defaultHidden: true },
     canEdit && {
       key: '_a', label: t('actions'), noSort: true, noExport: true, render: (r) => (
@@ -112,6 +114,7 @@ export function RecordModal({ rec, teachers, onClose, onSaved }) {
     setBusy(true);
     try {
       const payload = { date: r.date, check_in: r.ci || null, check_out: r.co || null, notes: r.notes };
+      if (r.early_reason !== undefined) payload.early_reason = r.early_reason || '';
       const why = reason.trim() || t('a_defaultReason');
       if (r.id) await call('attendance:update', r.id, payload, why);
       else if (existing) await call('attendance:update', existing.id, { ...payload, notes: r.notes || existing.notes }, why);
@@ -139,6 +142,14 @@ export function RecordModal({ rec, teachers, onClose, onSaved }) {
         )}
         <Field label={t('check_in')}><Input type="time" value={r.ci} onChange={(e) => setR({ ...r, ci: e.target.value })} /></Field>
         <Field label={t('check_out')}><Input type="time" value={r.co} onChange={(e) => setR({ ...r, co: e.target.value })} /></Field>
+        {r.co && (
+          <Field label={t('a_earlyReason')} className="col-span-2">
+            <Select value={(r.early_reason !== undefined ? r.early_reason : (existing && existing.early_reason)) || ''} onChange={(e) => setR({ ...r, early_reason: e.target.value })}>
+              <option value="">{t('a_none')}</option>
+              {[...new Set([...EARLY_REASONS, ...(r.early_reason ? [r.early_reason] : [])])].map((x) => <option key={x} value={x}>{x}</option>)}
+            </Select>
+          </Field>
+        )}
         <Field label={t('notes')} className="col-span-2"><Input value={r.notes || ''} onChange={(e) => setR({ ...r, notes: e.target.value })} /></Field>
         <Field label={t('a_reasonOpt')} className="col-span-2"><Textarea value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t('a_reasonOptPh')} /></Field>
       </div>

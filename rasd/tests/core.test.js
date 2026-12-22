@@ -259,3 +259,29 @@ test('kiosk asks late teachers for a reason', async () => {
   assert.ok(a && b);
 });
 
+test('kiosk asks for a reason when leaving before the end of the day', async () => {
+  setTime(6, 7, 0);
+  const { app, admin } = await setup();
+  const a = app.createTeacher({ personal_no: '850101234', name: 'فاطمة أحمد' }, admin);
+  app.checkIn('850101234');
+  setTime(6, 11, 30);
+  assert.equal(app.kioskLookup('850101234').earlyMinutes, 150);
+  const r = app.checkOut('850101234', { earlyReason: 'انتهاء التصحيح', earlyNotes: 'x' });
+  assert.equal(r.earlyMinutes, 150); assert.equal(r.earlyReason, 'انتهاء التصحيح');
+  const row = app.dailySummary({ from: '2026-12-06', to: '2026-12-06' }).rows.find((x) => x.teacher_id === a.id);
+  assert.equal(row.early_reason, 'انتهاء التصحيح'); assert.equal(row.early_notes, 'x');
+  // admin can change or clear it
+  const rec = app.listAttendance({})[0];
+  assert.equal(rec.early_reason, 'انتهاء التصحيح');
+  app.updateRecord(rec.id, { early_reason: 'موعد طبي' }, 'تصحيح', admin);
+  assert.equal(app.getRecord(rec.id).early_reason, 'موعد طبي');
+  assert.equal(app.getRecord(rec.id).early_notes, 'x');
+  app.updateRecord(rec.id, { early_reason: '' }, 'تصحيح', admin);
+  assert.equal(app.getRecord(rec.id).early_reason, null);
+  // at or after 14:00 no question and the reason is ignored
+  setTime(6, 12, 0); app.checkIn('850101234');
+  setTime(6, 14, 0);
+  assert.equal(app.kioskLookup('850101234').earlyMinutes, 0);
+  assert.equal(app.checkOut('850101234', { earlyReason: 'x' }).earlyReason, null);
+});
+

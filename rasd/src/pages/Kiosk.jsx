@@ -6,7 +6,7 @@ import { api, native, setFullscreen } from '../lib/api';
 import { translate } from '../lib/i18n';
 import { play } from '../lib/sound';
 import { fmtDateLong, fmtTime12, durLong } from '../lib/format';
-import { KIOSK_LATE_REASONS } from '../lib/lateReasons';
+import { KIOSK_LATE_REASONS, EARLY_REASONS } from '../lib/lateReasons';
 import { RasdLogo, OrgLogo } from '../components/ui';
 
 function Clock({ lang, compact = false }) {
@@ -62,7 +62,7 @@ export default function Kiosk() {
     u.searchParams.set('v', Date.now().toString(36));
     location.replace(u.toString());
   };
-  const [lateAsk, setLateAsk] = useState(null); // { name, minutes } while asking a late teacher for her reason
+  const [lateAsk, setLateAsk] = useState(null); // { kind: 'in'|'out', name, minutes } while asking for a late / early-leave reason
   const idleRef = useRef();
   const resultTimer = useRef();
   const inputRef = useRef();
@@ -121,18 +121,19 @@ export default function Kiosk() {
     resultTimer.current = setTimeout(reset, ms);
   };
 
-  const act = async (kind, late) => {
+  const act = async (kind, extra) => {
     if (busy || result) return;
     if (!id) { play('error', sound); showResult({ type: 'error', message: tt('err_ID_REQUIRED') }, 2500); return; }
     setBusy(true);
     try {
-      // a late first check-in: ask for the reason before recording it
-      if (kind === 'in' && !late) {
+      // a late first check-in, or a check-out before the end of the day: ask for the reason first
+      if (!extra) {
         let inf = info;
         if (!inf) { try { inf = await api('kiosk:lookup', id); } catch (_) { inf = null; } }
-        if (inf && !inf.isIn && inf.lateMinutes > 0) { play('warn', sound); setLateAsk({ name: inf.name, minutes: inf.lateMinutes }); return; }
+        if (kind === 'in' && inf && !inf.isIn && inf.lateMinutes > 0) { play('warn', sound); setLateAsk({ kind, name: inf.name, minutes: inf.lateMinutes }); return; }
+        if (kind === 'out' && inf && inf.isIn && inf.earlyMinutes > 0) { play('warn', sound); setLateAsk({ kind, name: inf.name, minutes: inf.earlyMinutes }); return; }
       }
-      const r = await api(kind === 'in' ? 'kiosk:checkIn' : 'kiosk:checkOut', id, ...(late ? [late] : []));
+      const r = await api(kind === 'in' ? 'kiosk:checkIn' : 'kiosk:checkOut', id, ...(extra ? [extra] : []));
       setLateAsk(null);
       play(kind === 'in' ? 'success' : 'checkout', sound);
       showResult({ type: kind, ...r }, ((pub && pub.successResetSec) || 4) * 1000 + (r.pendingIncomplete ? 2000 : 0));
@@ -275,17 +276,21 @@ export default function Kiosk() {
       </footer>
 
       {result && <ResultOverlay r={result} lang={lang} tt={tt} onClose={reset} showDuration={!pub || pub.showDuration !== false} />}
-      {lateAsk && !result && <LateReasonDialog ask={lateAsk} lang={lang} tt={tt} busy={busy}
-        onCancel={() => setLateAsk(null)} onConfirm={(reason, notes) => act('in', { lateReason: reason, lateNotes: notes })} />}
+      {lateAsk && !result && <ReasonDialog ask={lateAsk} lang={lang} tt={tt} busy={busy} endTime={pub && pub.currentCycle && pub.currentCycle.end_time}
+        onCancel={() => setLateAsk(null)}
+        onConfirm={(reason, notes) => act(lateAsk.kind, lateAsk.kind === 'in' ? { lateReason: reason, lateNotes: notes } : { earlyReason: reason, earlyNotes: notes })} />}
       {exitOpen && <ExitKiosk tt={tt} onClose={() => setExitOpen(false)} />}
     </div>
   );
 }
 
 
-function LateReasonDialog({ ask, lang, tt, busy, onCancel, onConfirm }) {
+function ReasonDialog({ ask, lang, tt, busy, endTime, onCancel, onConfirm }) {
   const [reason, setReason] = useState('');
   const [notes, setNotes] = useState('');
+  const isIn = ask.kind === 'in';
+  const reasons = isIn ? KIOSK_LATE_REASONS : EARLY_REASONS;
+  const fmtEnd = (hhmm) => { if (!hhmm) return ''; const [h, m] = hhmm.split(':').map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h >= 12 ? (lang === 'en' ? 'PM' : 'م') : (lang === 'en' ? 'AM' : 'ص')}`; };
   return (
     <div className="absolute inset-0 z-40 flex items-center justify-center overflow-y-auto bg-navy-950/75 p-3 backdrop-blur-md animate-fade sm:p-6">
       <div className="my-auto w-full max-w-lg rounded-[28px] bg-white p-5 shadow-2xl dark:bg-navy-900 animate-pop sm:p-7">
@@ -293,12 +298,12 @@ function LateReasonDialog({ ask, lang, tt, busy, onCancel, onConfirm }) {
           <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-gold-400/20 text-gold-600"><Clock3 className="size-6" /></div>
           <div className="min-w-0">
             <div className="text-xl font-bold sm:text-2xl">{ask.name}</div>
-            <div className="mt-1 text-base font-semibold text-bad-500">{tt('kiosk_lateMsg', { d: durLong(ask.minutes, lang) })}</div>
+            <div className="mt-1 text-base font-semibold text-bad-500">{isIn ? tt('kiosk_lateMsg', { d: durLong(ask.minutes, lang) }) : tt('kiosk_earlyMsg', { d: durLong(ask.minutes, lang), t: fmtEnd(endTime) })}</div>
           </div>
         </div>
-        <div className="mt-4 text-sm font-semibold text-navy-600 dark:text-navy-200">{tt('kiosk_lateChoose')}</div>
+        <div className="mt-4 text-sm font-semibold text-navy-600 dark:text-navy-200">{tt(isIn ? 'kiosk_lateChoose' : 'kiosk_earlyChoose')}</div>
         <div className="mt-2 grid grid-cols-2 gap-2">
-          {KIOSK_LATE_REASONS.map((r) => (
+          {reasons.map((r) => (
             <button key={r} onClick={() => setReason(r)}
               className={`min-h-12 rounded-2xl border-2 px-3 py-2 text-[15px] font-bold transition active:scale-[.98] ${reason === r ? 'border-gold-500 bg-gold-50 text-navy-900 dark:bg-gold-400/15 dark:text-white' : 'border-navy-100 bg-navy-50/60 text-navy-700 hover:border-gold-300 dark:border-navy-700 dark:bg-navy-800/60 dark:text-navy-100'}`}>
               {r}
@@ -310,8 +315,8 @@ function LateReasonDialog({ ask, lang, tt, busy, onCancel, onConfirm }) {
         )}
         <div className="mt-5 grid grid-cols-[1fr_auto] gap-2">
           <button onClick={() => onConfirm(reason, notes)} disabled={!reason || busy}
-            className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-ok-500 text-lg font-bold text-white shadow-lg shadow-ok-500/30 transition hover:bg-ok-600 active:scale-[.98] disabled:opacity-40">
-            <LogIn className="size-6 rtl:rotate-180" />{tt('kiosk_checkIn')}
+            className={`flex h-14 items-center justify-center gap-2 rounded-2xl text-lg font-bold text-white shadow-lg transition active:scale-[.98] disabled:opacity-40 ${isIn ? 'bg-ok-500 shadow-ok-500/30 hover:bg-ok-600' : 'bg-bad-500 shadow-bad-500/30 hover:bg-bad-600'}`}>
+            {isIn ? <LogIn className="size-6 rtl:rotate-180" /> : <LogOut className="size-6 rtl:rotate-180" />}{tt(isIn ? 'kiosk_checkIn' : 'kiosk_checkOut')}
           </button>
           <button onClick={onCancel} className="h-14 rounded-2xl px-5 text-base font-semibold text-navy-500 hover:bg-navy-50 dark:text-navy-300 dark:hover:bg-navy-800">{tt('cancel')}</button>
         </div>
@@ -339,6 +344,7 @@ function ResultOverlay({ r, lang, tt, onClose, showDuration }) {
               <Clock3 className="size-5 text-gold-500" />{fmtTime12(r.time, lang)}
             </div>
             {isIn && r.lateMinutes > 0 && <div className="mt-3 text-sm font-semibold text-bad-500">{tt('kiosk_lateBy')}: {durLong(r.lateMinutes, lang)}{r.lateReason ? ` — ${r.lateReason}` : ''}</div>}
+            {!isIn && r.earlyReason && <div className="mt-3 text-sm font-semibold text-gold-700 dark:text-gold-300">{tt('kiosk_earlyReason')}: {r.earlyReason}</div>}
             {!isIn && showDuration && (
               <div className="mx-auto mt-5 max-w-xs rounded-2xl bg-gold-50 p-4 dark:bg-gold-400/10"><div className="text-xs text-gold-700 dark:text-gold-300">{tt('kiosk_dayTotal')}</div><div className="mt-1 text-xl font-bold">{durLong(r.dayMinutes, lang)}</div></div>
             )}
