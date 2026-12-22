@@ -157,7 +157,7 @@ export default function Kiosk() {
       <div className="pointer-events-none absolute -top-40 start-1/2 size-[700px] -translate-x-1/2 rounded-full bg-gold-400/10 blur-3xl rtl:translate-x-1/2" />
 
       {/* header: logos & tools on the sides, school name centered */}
-      <header className="relative z-10 grid grid-cols-[auto_1fr] items-start gap-x-3 gap-y-1 px-3 pt-[clamp(.5rem,2vh,1.25rem)] md:grid-cols-[1fr_auto_1fr] md:gap-4 md:px-8">
+      <header className="relative z-10 grid grid-cols-[auto_1fr] items-start gap-x-3 gap-y-1 px-3 pt-[calc(env(safe-area-inset-top)_+_clamp(.5rem,2vh,1.25rem))] md:grid-cols-[1fr_auto_1fr] md:gap-4 md:px-8">
         <div className="hidden items-center gap-3 justify-self-start md:flex">
           <OrgLogo src={pub && pub.ministryLogo} size={60} fallback={false} />
         </div>
@@ -178,7 +178,7 @@ export default function Kiosk() {
         </div>
       </header>
 
-      <main className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center-safe gap-6 overflow-y-auto px-3 py-[clamp(.5rem,1.6vh,1rem)] sm:px-4 lg:flex-row lg:gap-16 lg:px-8">
+      <main className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center-safe gap-6 overflow-y-auto px-3 pt-[clamp(.5rem,1.6vh,1rem)] pb-[calc(env(safe-area-inset-bottom)_+_clamp(.5rem,1.6vh,1rem))] sm:px-4 lg:flex-row lg:gap-16 lg:px-8">
         {/* left: clock & welcome */}
         <section className="hidden max-w-md flex-1 flex-col items-center gap-7 lg:flex">
           <Clock lang={lang} />

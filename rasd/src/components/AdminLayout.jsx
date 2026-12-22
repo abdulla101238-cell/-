@@ -38,7 +38,7 @@ export default function AdminLayout() {
     <div className="flex h-full">
       {menu && <div className="fixed inset-0 z-30 bg-navy-950/50 lg:hidden" onClick={() => setMenu(false)} />}
       <aside className={`fixed inset-y-0 start-0 z-40 flex w-64 shrink-0 flex-col bg-navy-900 text-navy-100 transition-transform dark:bg-[#08111d] lg:static ${menu ? '' : 'max-lg:ltr:-translate-x-full max-lg:rtl:translate-x-full'}`}>
-        <div className="flex items-center gap-3 px-5 pb-4 pt-6">
+        <div className="flex items-center gap-3 px-5 pb-4 pt-[calc(env(safe-area-inset-top)_+_1.5rem)]">
           <RasdLogo size={44} />
           <div className="flex-1">
             <div className="text-xl font-bold leading-tight text-white">{(lang === 'en' ? pub && pub.systemNameEn : pub && pub.systemName) || t('appName')}</div>
@@ -67,7 +67,7 @@ export default function AdminLayout() {
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         {!online && <div className="flex items-center justify-center gap-2 bg-bad-500 py-1.5 text-xs font-semibold text-white"><WifiOff className="size-4" />{t('offline')}</div>}
-        <header className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-navy-100 bg-white/70 px-3 backdrop-blur dark:border-navy-800 dark:bg-navy-900/60 md:px-6">
+        <header className="flex h-[calc(4rem_+_env(safe-area-inset-top))] shrink-0 pt-[env(safe-area-inset-top)] items-center justify-between gap-2 border-b border-navy-100 bg-white/70 px-3 backdrop-blur dark:border-navy-800 dark:bg-navy-900/60 md:px-6">
           <button onClick={() => setMenu(true)} className="flex size-9 items-center justify-center rounded-xl hover:bg-navy-50 dark:hover:bg-navy-800 lg:hidden"><Menu className="size-5" /></button>
           <div className="hidden truncate text-sm text-navy-400 md:block">{lang === 'en' ? pub && pub.schoolNameEn : pub && pub.schoolName} — <span className="text-navy-600 dark:text-navy-200">{lang === 'en' ? pub && pub.committeeNameEn : pub && pub.committeeName}</span></div>
           <div className="flex items-center gap-2">
