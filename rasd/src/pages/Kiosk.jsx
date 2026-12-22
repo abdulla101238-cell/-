@@ -6,6 +6,7 @@ import { api, native, setFullscreen } from '../lib/api';
 import { translate } from '../lib/i18n';
 import { play } from '../lib/sound';
 import { fmtDateLong, fmtTime12, durLong } from '../lib/format';
+import { KIOSK_LATE_REASONS } from '../lib/lateReasons';
 import { RasdLogo, OrgLogo } from '../components/ui';
 
 function Clock({ lang, compact = false }) {
@@ -49,6 +50,7 @@ export default function Kiosk() {
   const [result, setResult] = useState(null); // {type:'in'|'out'|'error', ...}
   const [busy, setBusy] = useState(false);
   const [exitOpen, setExitOpen] = useState(false);
+  const [lateAsk, setLateAsk] = useState(null); // { name, minutes } while asking a late teacher for her reason
   const idleRef = useRef();
   const resultTimer = useRef();
   const inputRef = useRef();
@@ -71,7 +73,7 @@ export default function Kiosk() {
   const maxLen = minLen;
 
   const reset = useCallback(() => {
-    setId(''); setInfo(null); setLookupErr(null); setResult(null);
+    setId(''); setInfo(null); setLookupErr(null); setResult(null); setLateAsk(null);
     clearTimeout(resultTimer.current);
     inputRef.current && inputRef.current.focus();
   }, []);
@@ -79,9 +81,9 @@ export default function Kiosk() {
   // idle reset
   useEffect(() => {
     clearTimeout(idleRef.current);
-    if (id && !result) idleRef.current = setTimeout(reset, 30000);
+    if (id && !result) idleRef.current = setTimeout(reset, lateAsk ? 90000 : 30000);
     return () => clearTimeout(idleRef.current);
-  }, [id, result, reset]);
+  }, [id, result, reset, lateAsk]);
 
   // live lookup
   useEffect(() => {
@@ -107,12 +109,19 @@ export default function Kiosk() {
     resultTimer.current = setTimeout(reset, ms);
   };
 
-  const act = async (kind) => {
+  const act = async (kind, late) => {
     if (busy || result) return;
     if (!id) { play('error', sound); showResult({ type: 'error', message: tt('err_ID_REQUIRED') }, 2500); return; }
     setBusy(true);
     try {
-      const r = await api(kind === 'in' ? 'kiosk:checkIn' : 'kiosk:checkOut', id);
+      // a late first check-in: ask for the reason before recording it
+      if (kind === 'in' && !late) {
+        let inf = info;
+        if (!inf) { try { inf = await api('kiosk:lookup', id); } catch (_) { inf = null; } }
+        if (inf && !inf.isIn && inf.lateMinutes > 0) { play('warn', sound); setLateAsk({ name: inf.name, minutes: inf.lateMinutes }); return; }
+      }
+      const r = await api(kind === 'in' ? 'kiosk:checkIn' : 'kiosk:checkOut', id, ...(late ? [late] : []));
+      setLateAsk(null);
       play(kind === 'in' ? 'success' : 'checkout', sound);
       showResult({ type: kind, ...r }, ((pub && pub.successResetSec) || 4) * 1000 + (r.pendingIncomplete ? 2000 : 0));
     } catch (e) {
@@ -133,6 +142,7 @@ export default function Kiosk() {
   useEffect(() => {
     const h = (e) => {
       if (exitOpen) return;
+      if (lateAsk) { if (e.key === 'Escape') setLateAsk(null); return; }
       if (result) { if (e.key === 'Escape' || e.key === 'Enter') reset(); return; }
       const ar = '٠١٢٣٤٥٦٧٨٩'.indexOf(e.key);
       if (/^[0-9]$/.test(e.key) || ar >= 0) { e.preventDefault(); press(ar >= 0 ? String(ar) : e.key); }
@@ -252,11 +262,50 @@ export default function Kiosk() {
       </footer>
 
       {result && <ResultOverlay r={result} lang={lang} tt={tt} onClose={reset} showDuration={!pub || pub.showDuration !== false} />}
+      {lateAsk && !result && <LateReasonDialog ask={lateAsk} lang={lang} tt={tt} busy={busy}
+        onCancel={() => setLateAsk(null)} onConfirm={(reason, notes) => act('in', { lateReason: reason, lateNotes: notes })} />}
       {exitOpen && <ExitKiosk tt={tt} onClose={() => setExitOpen(false)} />}
     </div>
   );
 }
 
+
+function LateReasonDialog({ ask, lang, tt, busy, onCancel, onConfirm }) {
+  const [reason, setReason] = useState('');
+  const [notes, setNotes] = useState('');
+  return (
+    <div className="absolute inset-0 z-40 flex items-center justify-center overflow-y-auto bg-navy-950/75 p-3 backdrop-blur-md animate-fade sm:p-6">
+      <div className="my-auto w-full max-w-lg rounded-[28px] bg-white p-5 shadow-2xl dark:bg-navy-900 animate-pop sm:p-7">
+        <div className="flex items-start gap-3">
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-gold-400/20 text-gold-600"><Clock3 className="size-6" /></div>
+          <div className="min-w-0">
+            <div className="text-xl font-bold sm:text-2xl">{ask.name}</div>
+            <div className="mt-1 text-base font-semibold text-bad-500">{tt('kiosk_lateMsg', { d: durLong(ask.minutes, lang) })}</div>
+          </div>
+        </div>
+        <div className="mt-4 text-sm font-semibold text-navy-600 dark:text-navy-200">{tt('kiosk_lateChoose')}</div>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          {KIOSK_LATE_REASONS.map((r) => (
+            <button key={r} onClick={() => setReason(r)}
+              className={`min-h-12 rounded-2xl border-2 px-3 py-2 text-[15px] font-bold transition active:scale-[.98] ${reason === r ? 'border-gold-500 bg-gold-50 text-navy-900 dark:bg-gold-400/15 dark:text-white' : 'border-navy-100 bg-navy-50/60 text-navy-700 hover:border-gold-300 dark:border-navy-700 dark:bg-navy-800/60 dark:text-navy-100'}`}>
+              {r}
+            </button>
+          ))}
+        </div>
+        {reason === 'أخرى' && (
+          <input className="input mt-3" value={notes} maxLength={300} onChange={(e) => setNotes(e.target.value)} placeholder={tt('kiosk_lateOther')} autoFocus />
+        )}
+        <div className="mt-5 grid grid-cols-[1fr_auto] gap-2">
+          <button onClick={() => onConfirm(reason, notes)} disabled={!reason || busy}
+            className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-ok-500 text-lg font-bold text-white shadow-lg shadow-ok-500/30 transition hover:bg-ok-600 active:scale-[.98] disabled:opacity-40">
+            <LogIn className="size-6 rtl:rotate-180" />{tt('kiosk_checkIn')}
+          </button>
+          <button onClick={onCancel} className="h-14 rounded-2xl px-5 text-base font-semibold text-navy-500 hover:bg-navy-50 dark:text-navy-300 dark:hover:bg-navy-800">{tt('cancel')}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function ResultOverlay({ r, lang, tt, onClose, showDuration }) {
   const ok = r.type !== 'error';
@@ -276,7 +325,7 @@ function ResultOverlay({ r, lang, tt, onClose, showDuration }) {
             <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-navy-50 px-5 py-2 text-xl font-bold tabular-nums dark:bg-navy-800">
               <Clock3 className="size-5 text-gold-500" />{fmtTime12(r.time, lang)}
             </div>
-            {isIn && r.lateMinutes > 0 && <div className="mt-3 text-sm font-semibold text-bad-500">{tt('kiosk_lateBy')}: {durLong(r.lateMinutes, lang)}</div>}
+            {isIn && r.lateMinutes > 0 && <div className="mt-3 text-sm font-semibold text-bad-500">{tt('kiosk_lateBy')}: {durLong(r.lateMinutes, lang)}{r.lateReason ? ` — ${r.lateReason}` : ''}</div>}
             {!isIn && showDuration && (
               <div className="mx-auto mt-5 max-w-xs rounded-2xl bg-gold-50 p-4 dark:bg-gold-400/10"><div className="text-xs text-gold-700 dark:text-gold-300">{tt('kiosk_dayTotal')}</div><div className="mt-1 text-xl font-bold">{durLong(r.dayMinutes, lang)}</div></div>
             )}

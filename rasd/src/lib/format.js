@@ -19,7 +19,10 @@ export function durLong(min, lang = 'ar') {
   min = Math.max(0, Math.round(min || 0));
   const h = Math.floor(min / 60); const m = min % 60;
   if (lang === 'en') return `${h ? `${h} h ` : ''}${m} min`;
-  return `${h ? `${h} ساعة ` : ''}${h && m ? 'و ' : ''}${m || !h ? `${m} دقيقة` : ''}`.trim();
+  const hs = h === 1 ? 'ساعة' : h === 2 ? 'ساعتان' : h <= 10 ? `${h} ساعات` : `${h} ساعة`;
+  const ms = m === 0 ? '0 دقيقة' : m === 1 ? 'دقيقة' : m === 2 ? 'دقيقتان' : m <= 10 ? `${m} دقائق` : `${m} دقيقة`;
+  if (!h) return ms;
+  return m ? `${hs} و${ms}` : hs;
 }
 export const hours1 = (min) => Math.round(((min || 0) / 60) * 10) / 10;
 export const locale = (lang) => (lang === 'en' ? 'en-GB' : 'ar-BH-u-nu-latn');

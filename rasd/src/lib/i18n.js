@@ -63,6 +63,7 @@ const D = {
   // nav
   nav_dashboard: ['لوحة التحكم', 'Dashboard'], nav_teachers: ['المعلمون والمعلمات', 'Teachers'], nav_attendance: ['سجل الحضور والانصراف', 'Attendance Log'],
   nav_present: ['الموجودون حالياً', 'Present Now'], nav_absence: ['تسجيل الغياب', 'Absences'], nav_late: ['أسباب التأخير', 'Late reasons'],
+  kiosk_lateMsg: ['لديك تأخير {d} عن موعد الحضور', 'You are {d} late'], kiosk_lateChoose: ['يُرجى اختيار سبب التأخير ثم الضغط على «تسجيل الحضور»', 'Please choose the reason, then press Check in'], kiosk_lateOther: ['اكتب السبب (اختياري)', 'Type the reason (optional)'],
   lt_title: ['أسباب التأخير', 'Late reasons'], lt_sub: ['يُعتبر تأخيراً كل حضور بعد الساعة {h} صباحاً — حدّد سبب التأخير لكل متأخرة', 'Late = arriving after {h} — pick a reason for each'],
   lt_arrived: ['وقت الحضور', 'Arrived'], lt_reason: ['سبب التأخير', 'Reason'], lt_choose: ['— اختر السبب —', '— choose —'], lt_notesPh: ['ملاحظة (اختياري)', 'Note (optional)'],
   lt_saved: ['تم حفظ سبب التأخير', 'Reason saved'], lt_cleared: ['تم مسح السبب', 'Reason cleared'], lt_pickFirst: ['اختر سبب التأخير أولاً', 'Pick a reason first'],

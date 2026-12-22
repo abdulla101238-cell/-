@@ -640,11 +640,22 @@ class Rasd {
     return t;
   }
 
+  /** Minutes late if this teacher checked in right now (first check-in of a working day after start + grace), else 0. */
+  _lateIfNow(teacherId, cycle) {
+    if (!cycle) return 0;
+    const today = this.today();
+    if (!cycle.work_days.includes(T.weekday(today)) || (cycle.holidays || []).includes(today)) return 0;
+    if (this.s.get('SELECT 1 AS x FROM attendance WHERE teacher_id=? AND date=? AND deleted=0', [teacherId, today])) return 0;
+    const m = T.minuteOfDay(this.now()) - T.hmToMin(cycle.start_time);
+    return m > cycle.late_grace ? m : 0;
+  }
+
   kioskLookup(raw) {
     this.markStaleIncomplete();
     const t = this._resolveTeacher(raw);
     const open = this._openRecord(t.id);
     const today = this.today();
+    const lateMinutes = open ? 0 : this._lateIfNow(t.id, this.currentCycle());
     const incomplete = this.s.get("SELECT COUNT(*) AS n FROM attendance WHERE teacher_id=? AND status='incomplete' AND deleted=0", [t.id]).n;
     return {
       name: t.name,
@@ -653,10 +664,11 @@ class Rasd {
       since: open ? open.check_in : null,
       todayMinutes: this._dayClosedMinutes(t.id, today),
       pendingIncomplete: incomplete,
+      lateMinutes,
     };
   }
 
-  checkIn(raw) {
+  checkIn(raw, { lateReason, lateNotes } = {}) {
     this.markStaleIncomplete();
     const cycle = this.currentCycle();
     if (!cycle) throw new AppError('NO_ACTIVE_CYCLE');
@@ -680,12 +692,18 @@ class Rasd {
          VALUES(?,?,?,?, 'open', 'kiosk', ?, ?)`, [cycle.id, t.id, today, now, now, now]);
       this._enroll(cycle.id, t.id);
       let lateMinutes = 0;
-      if (isFirst && cycle.work_days.includes(T.weekday(today))) {
+      if (isFirst && cycle.work_days.includes(T.weekday(today)) && !(cycle.holidays || []).includes(today)) {
         const m = T.minuteOfDay(now) - T.hmToMin(cycle.start_time);
         if (m > cycle.late_grace) lateMinutes = m;
       }
+      const why = clean(lateReason);
+      if (lateMinutes && why) {
+        this.s.run(`INSERT INTO late_reasons(teacher_id, date, reason, notes, created_by, updated_at) VALUES(?,?,?,?,?,?)
+          ON CONFLICT(teacher_id, date) DO UPDATE SET reason = excluded.reason, notes = excluded.notes, created_by = excluded.created_by, updated_at = excluded.updated_at`,
+        [t.id, today, why.slice(0, 100), clean(lateNotes) ? clean(lateNotes).slice(0, 300) : null, 'لوحة التسجيل', now]);
+      }
       const pending = this.s.get("SELECT COUNT(*) AS n FROM attendance WHERE teacher_id=? AND status='incomplete' AND deleted=0", [t.id]).n;
-      return { id: lastId, name: t.name, time: now, isFirst, lateMinutes, pendingIncomplete: pending };
+      return { id: lastId, name: t.name, time: now, isFirst, lateMinutes, lateReason: lateMinutes ? why : null, pendingIncomplete: pending };
     });
   }
 

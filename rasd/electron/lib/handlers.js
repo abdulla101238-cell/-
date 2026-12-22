@@ -47,7 +47,7 @@ function createHandlers(ctx) {
   pub('app:info', () => ({ version: require('../../package.json').version, dataDir: ctx.dataDir }), true);
   pub('settings:public', () => ctx.svc.getPublicSettings(), true);
   pub('kiosk:lookup', ([no]) => ctx.svc.kioskLookup(no), true);
-  pub('kiosk:checkIn', ([no]) => ctx.svc.checkIn(no));
+  pub('kiosk:checkIn', ([no, opts]) => ctx.svc.checkIn(no, opts && typeof opts === 'object' ? { lateReason: opts.lateReason, lateNotes: opts.lateNotes } : {}));
   pub('kiosk:checkOut', ([no]) => ctx.svc.checkOut(no));
   pub('auth:verify', ([{ username, password }]) => {
     if (!ctx.svc.verifyAnyAdmin(username, password)) throw new AppError('INVALID_LOGIN');

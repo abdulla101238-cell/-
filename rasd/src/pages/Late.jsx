@@ -6,7 +6,7 @@ import { PageHeader, Button, Stat, Segmented, Input, Select, Modal, Field } from
 import { todayStr, addDays, fmtDateLong, fmtTime12, dur, hm } from '../lib/format';
 import { RecordModal } from './Attendance';
 
-export const LATE_REASONS = ['ازدحام مروري', 'ظرف صحي', 'موعد طبي', 'ظرف عائلي', 'توصيل الأبناء', 'عطل في السيارة', 'استئذان مسبق', 'مهمة رسمية', 'بدون عذر', 'أخرى'];
+import { LATE_REASONS } from '../lib/lateReasons';
 
 function NoteInput({ value, onSave, placeholder }) {
   const [v, setV] = useState(value || '');

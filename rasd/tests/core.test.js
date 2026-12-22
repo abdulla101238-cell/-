@@ -238,3 +238,24 @@ test('late reasons', async () => {
   assert.equal(app.lateDay({ date: '2026-12-06' }).rows[0].reason, null);
   assert.equal(app.listAudit({ action: 'late.' }).length, 3);
 });
+
+test('kiosk asks late teachers for a reason', async () => {
+  setTime(6, 7, 30);
+  const { app, admin } = await setup();
+  const a = app.createTeacher({ personal_no: '850101234', name: 'فاطمة أحمد' }, admin);
+  assert.equal(app.kioskLookup('850101234').lateMinutes, 30);
+  const r = app.checkIn('850101234', { lateReason: 'ازدحام مروري', lateNotes: 'حادث' });
+  assert.equal(r.lateMinutes, 30); assert.equal(r.lateReason, 'ازدحام مروري');
+  const day = app.lateDay({ date: '2026-12-06' });
+  assert.equal(day.rows[0].reason, 'ازدحام مروري'); assert.equal(day.rows[0].notes, 'حادث');
+  setTime(6, 9, 0); app.checkOut('850101234');
+  assert.equal(app.kioskLookup('850101234').lateMinutes, 0); // second check-in of the day is never late
+  setTime(6, 7, 5);
+  const b = app.createTeacher({ personal_no: '850101235', name: 'مريم' }, admin);
+  assert.equal(app.kioskLookup('850101235').lateMinutes, 0);
+  const r2 = app.checkIn('850101235', { lateReason: 'x' }); // on time: reason ignored
+  assert.equal(r2.lateReason, null);
+  assert.equal(app.lateDay({ date: '2026-12-06' }).rows.length, 1);
+  assert.ok(a && b);
+});
+
