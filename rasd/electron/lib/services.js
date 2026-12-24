@@ -859,6 +859,17 @@ class Rasd {
     return { changed };
   }
 
+  /** Recorded absences in a date range (one row per teacher per day), skipping days she actually came. */
+  listAbsences({ from, to } = {}) {
+    const where = ['1=1']; const p = [];
+    if (from) { where.push('a.date >= ?'); p.push(from); }
+    if (to) { where.push('a.date <= ?'); p.push(to); }
+    return this.s.all(`SELECT a.id, a.date, a.teacher_id, a.notes, a.created_by, a.created_at, t.name, t.personal_no, t.school, t.subject, t.group_name
+      FROM absences a JOIN teachers t ON t.id = a.teacher_id
+      WHERE ${where.join(' AND ')} AND NOT EXISTS (SELECT 1 FROM attendance x WHERE x.teacher_id = a.teacher_id AND x.date = a.date AND x.deleted = 0)
+      ORDER BY a.date DESC, t.name`, p);
+  }
+
   /** Mark (absent = true) or unmark several teachers as absent on one day. Teachers who came that day are skipped. */
   setAbsence({ date, teacher_ids, absent = true, notes } = {}, actor) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) throw new AppError('INVALID_DATE');

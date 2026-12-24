@@ -123,6 +123,8 @@ test('absences are entered by hand only', async () => {
   assert.equal(app.teacherTotals({ from: '2026-12-05', to: '2026-12-08' }).totals.find((t) => t.teacher_id === b.id).absent_days, 2);
   assert.deepEqual(app.setAbsence({ date: '2026-12-05', teacher_ids: [b.id], absent: false }, admin), { changed: 1, skipped: 0 });
   assert.equal(app.listAudit({ action: 'absence' }).length, 3);
+  const la = app.listAbsences({ from: '2026-12-01', to: '2026-12-31' });
+  assert.deepEqual(la.map((x) => [x.name, x.date]), [['مريم علي', '2026-12-08']]);
   assert.throws(() => app.setAbsence({ date: 'x', teacher_ids: [b.id] }, admin), /INVALID_DATE/);
 });
 

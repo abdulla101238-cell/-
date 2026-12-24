@@ -171,7 +171,7 @@ const D = {
   a_title: ['سجل الحضور والانصراف', 'Attendance log'], a_reasonOpt: ['سبب التعديل (اختياري)', 'Reason (optional)'], a_reasonOptPh: ['مثال: حضرت مبكراً ولم تسجّل', 'e.g. arrived early, forgot to check in'], a_defaultReason: ['تعديل يدوي من الإدارة', 'Manual edit by admin'],
   a_hasRecord: ['لديها سجل في هذا اليوم ({t}) — سيتم تعديل هذا السجل بالأوقات التي تدخلها', 'Already has a record this day ({t}) — it will be updated with the times you enter'], a_editTimes: ['تعديل الحضور', 'Edit attendance'], a_add: ['إضافة سجل يدوي', 'Add manual record'], a_edit: ['تعديل السجل', 'Edit record'],
   check_in: ['الحضور', 'Check-in'], check_out: ['الانصراف', 'Check-out'], duration: ['المدة', 'Duration'], source: ['المصدر', 'Source'],
-  teacher: ['المعلم/ة', 'Teacher'], s_open: ['متواجد', 'In'], s_closed: ['مكتمل', 'Complete'], s_incomplete: ['غير مكتمل', 'Incomplete'],
+  teacher: ['المعلم/ة', 'Teacher'], s_open: ['متواجد', 'In'], s_closed: ['مكتمل', 'Complete'], s_incomplete: ['غير مكتمل', 'Incomplete'], s_absent: ['غياب', 'Absent'], a_undoAbsent: ['إلغاء الغياب', 'Undo absence'], a_absentList: ['قائمة الغائبات', 'Absent list'],
   src_kiosk: ['الشاشة', 'Kiosk'], src_manual: ['يدوي', 'Manual'], src_edited: ['معدّل', 'Edited'],
   a_closeSelected: ['إغلاق المحدد بوقت نهاية الدوام', 'Close selected at official end time'], a_deleteQ: ['حذف هذا السجل؟', 'Delete this record?'],
   a_onlyIncomplete: ['غير المكتملة فقط', 'Incomplete only'], a_approveHint: ['السجلات غير المكتملة لا تُحتسب ساعاتها حتى يتم إدخال وقت الانصراف واعتمادها', 'Incomplete records are not counted until fixed'],

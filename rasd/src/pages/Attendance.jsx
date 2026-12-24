@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ClipboardList, Plus, Pencil, Trash2, Clock4, AlertTriangle } from 'lucide-react';
+import { ClipboardList, Plus, Pencil, Trash2, Clock4, AlertTriangle, Undo2 } from 'lucide-react';
 import { useApp, useLive } from '../lib/app';
 import DataTable from '../components/DataTable';
 import SubjectPicker from '../components/SubjectPicker';
@@ -9,7 +9,7 @@ import { PageHeader, Button, Modal, Field, Input, Textarea, Select, Badge, IconB
 import { todayStr, addDays, hm, dur, fmtDate } from '../lib/format';
 import { EARLY_REASONS } from '../lib/lateReasons';
 
-const statusTone = { open: 'green', closed: 'navy', incomplete: 'red' };
+const statusTone = { open: 'green', closed: 'navy', incomplete: 'red', absent: 'red' };
 
 export default function Attendance() {
   const { t, call, toast, lang, admin } = useApp();
@@ -27,7 +27,11 @@ export default function Attendance() {
   const [bulk, setBulk] = useState(false);
 
   const load = useCallback(async () => {
-    setRows(await call('attendance:list', { from: f.from || undefined, to: f.to || undefined, status: f.status || undefined }));
+    if (f.status === 'absent') {
+      // recorded absences (entered on the absence page) in the chosen period
+      const list = await call('absence:list', { from: f.from || undefined, to: f.to || undefined });
+      setRows(list.map((a) => ({ ...a, id: `abs-${a.id}`, absence_id: a.id, status: 'absent', source: null, check_in: null, check_out: null, minutes: null, marked_by: a.created_by })));
+    } else setRows(await call('attendance:list', { from: f.from || undefined, to: f.to || undefined, status: f.status || undefined }));
     setSel(new Set());
   }, [call, f]);
   useLive(load, [load]);
@@ -44,19 +48,21 @@ export default function Attendance() {
     { key: 'check_out', label: t('check_out'), value: (r) => hm(r.check_out), render: (r) => <span className="font-semibold tabular-nums text-bad-500">{hm(r.check_out)}</span> },
     { key: 'minutes', label: t('duration'), value: (r) => r.minutes, exportValue: (r) => (r.minutes == null ? '' : dur(r.minutes)), render: (r) => <span className="tabular-nums">{r.minutes == null ? '—' : dur(r.minutes)}</span> },
     { key: 'status', label: t('status'), value: (r) => t(`s_${r.status}`), render: (r) => <Badge tone={statusTone[r.status]}>{t(`s_${r.status}`)}</Badge> },
-    { key: 'source', label: t('source'), value: (r) => t(`src_${r.source}`), render: (r) => <span className="text-xs text-navy-400">{t(`src_${r.source}`)}</span> },
+    { key: 'source', label: t('source'), value: (r) => (r.source ? t(`src_${r.source}`) : (r.marked_by || '')), render: (r) => <span className="text-xs text-navy-400">{r.source ? t(`src_${r.source}`) : (r.marked_by || '')}</span> },
     { key: 'early_reason', label: t('col_early_reason'), value: (r) => [r.early_reason, r.early_notes].filter(Boolean).join(' — '), render: (r) => (r.early_reason ? <span className="text-xs">{r.early_reason}{r.early_notes ? <span className="text-navy-400"> — {r.early_notes}</span> : null}</span> : '') },
     { key: 'notes', label: t('notes'), defaultHidden: true },
     canEdit && {
       key: '_a', label: t('actions'), noSort: true, noExport: true, render: (r) => (
-        <div className="flex justify-center gap-0.5">
+        r.status === 'absent' ? (
+          <Button size="sm" variant="outline" icon={Undo2} onClick={async () => { await call('absence:set', { date: r.date, teacher_ids: [r.teacher_id], absent: false }); toast(t('done')); load(); }}>{t('a_undoAbsent')}</Button>
+        ) : <div className="flex justify-center gap-0.5">
           {r.status === 'incomplete' && <Button size="sm" variant="gold" onClick={() => setEdit({ ...r, ci: hm(r.check_in) === '—' ? '' : hm(r.check_in), co: '' })}>{t('a_fix')}</Button>}
           <IconButton icon={Pencil} title={t('edit')} onClick={() => setEdit({ ...r, ci: r.check_in ? hm(r.check_in) : '', co: r.check_out ? hm(r.check_out) : '' })} />
           <IconButton icon={Trash2} title={t('delete')} variant="dangerGhost" onClick={() => setDel(r)} />
         </div>
       ),
     },
-  ].filter(Boolean), [t, lang, canEdit]);
+  ].filter(Boolean), [t, lang, canEdit, call, toast, load]);
 
   const shownRows = useMemo(() => rows.filter(subjOk), [rows, subjOk]);
   const incompleteCount = shownRows.filter((r) => r.status === 'incomplete').length;
@@ -71,7 +77,7 @@ export default function Attendance() {
         <Field label={t('to')}><Input type="date" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} className="w-40" /></Field>
         <Field label={t('status')}>
           <Select value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })} className="w-40">
-            <option value="">{t('all')}</option><option value="open">{t('s_open')}</option><option value="closed">{t('s_closed')}</option><option value="incomplete">{t('s_incomplete')}</option>
+            <option value="">{t('all')}</option><option value="open">{t('s_open')}</option><option value="closed">{t('s_closed')}</option><option value="incomplete">{t('s_incomplete')}</option><option value="absent">{t('s_absent')}</option>
           </Select>
         </Field>
         <SubjectPicker value={subjects} list={subjectList} onChange={setSubjects} />
@@ -82,7 +88,7 @@ export default function Attendance() {
       </div>
       <DataTable id="attendance" columns={columns} rows={shownRows} selectable={canEdit} selected={sel} onSelect={setSel}
         toolbar={canEdit && selectedOpen.length > 0 && <Button size="sm" variant="gold" icon={Clock4} onClick={() => setBulk(true)}>{t('a_closeSelected')} ({selectedOpen.length})</Button>}
-        exportInfo={{ title: t('a_title'), fileName: 'attendance', meta: [[t('r_period'), `${f.from ? fmtDate(f.from, lang) : '…'} – ${f.to ? fmtDate(f.to, lang) : '…'}`], ...(subjects ? [[t('subject'), subjects.join('، ') || '—']] : [])] }} />
+        exportInfo={{ title: f.status === 'absent' ? t('a_absentList') : t('a_title'), fileName: f.status === 'absent' ? 'absent-list' : 'attendance', meta: [[t('r_period'), `${f.from ? fmtDate(f.from, lang) : '…'} – ${f.to ? fmtDate(f.to, lang) : '…'}`], ...(subjects ? [[t('subject'), subjects.join('، ') || '—']] : [])] }} />
 
       <RecordModal rec={edit} teachers={teachers} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); load(); }} />
       <ConfirmDialog open={!!del} onClose={() => setDel(null)} danger requireReason title={t('a_deleteQ')}
