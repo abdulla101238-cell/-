@@ -6,7 +6,7 @@ import DataTable from '../components/DataTable';
 import SubjectPicker from '../components/SubjectPicker';
 import useSubjects from '../lib/useSubjects';
 import { PageHeader, Button, Modal, Field, Input, Textarea, Select, Badge, IconButton, ConfirmDialog } from '../components/ui';
-import { todayStr, addDays, hm, dur, fmtDate } from '../lib/format';
+import { todayStr, hm, dur, fmtDate } from '../lib/format';
 import { EARLY_REASONS } from '../lib/lateReasons';
 
 const statusTone = { open: 'green', closed: 'navy', incomplete: 'red', absent: 'red' };
@@ -16,7 +16,7 @@ export default function Attendance() {
   const canEdit = !!admin && admin.role !== 'limited';
   const [params] = useSearchParams();
   const initialStatus = params.get('status') || '';
-  const [f, setF] = useState({ from: initialStatus ? '' : addDays(todayStr(), -6), to: initialStatus ? '' : todayStr(), status: initialStatus });
+  const [f, setF] = useState({ from: initialStatus ? '' : todayStr(), to: initialStatus ? '' : todayStr(), status: initialStatus });
   const [rows, setRows] = useState([]);
   const [teachers, setTeachers] = useState([]);
   const [subjectList, setSubjectList] = useState([]);
@@ -81,7 +81,7 @@ export default function Attendance() {
           </Select>
         </Field>
         <SubjectPicker value={subjects} list={subjectList} onChange={setSubjects} />
-        <Button variant="ghost" onClick={() => { setF({ from: '', to: '', status: '' }); setSubjects(null); }}>{t('reset')}</Button>
+        <Button variant="ghost" onClick={() => { setF({ from: todayStr(), to: todayStr(), status: '' }); setSubjects(null); }}>{t('reset')}</Button>
         {incompleteCount > 0 && (
           <div className="ms-auto flex items-center gap-2 rounded-xl bg-bad-500/10 px-3 py-2 text-xs font-medium text-bad-500"><AlertTriangle className="size-4" />{t('a_approveHint')}</div>
         )}
