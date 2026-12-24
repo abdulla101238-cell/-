@@ -3,6 +3,8 @@ import { useSearchParams } from 'react-router-dom';
 import { ClipboardList, Plus, Pencil, Trash2, Clock4, AlertTriangle } from 'lucide-react';
 import { useApp, useLive } from '../lib/app';
 import DataTable from '../components/DataTable';
+import SubjectPicker from '../components/SubjectPicker';
+import useSubjects from '../lib/useSubjects';
 import { PageHeader, Button, Modal, Field, Input, Textarea, Select, Badge, IconButton, ConfirmDialog } from '../components/ui';
 import { todayStr, addDays, hm, dur, fmtDate } from '../lib/format';
 import { EARLY_REASONS } from '../lib/lateReasons';
@@ -17,6 +19,8 @@ export default function Attendance() {
   const [f, setF] = useState({ from: initialStatus ? '' : addDays(todayStr(), -6), to: initialStatus ? '' : todayStr(), status: initialStatus });
   const [rows, setRows] = useState([]);
   const [teachers, setTeachers] = useState([]);
+  const [subjectList, setSubjectList] = useState([]);
+  const [subjects, setSubjects, subjOk] = useSubjects('attendance');
   const [sel, setSel] = useState(new Set());
   const [edit, setEdit] = useState(null);
   const [del, setDel] = useState(null);
@@ -27,7 +31,7 @@ export default function Attendance() {
     setSel(new Set());
   }, [call, f]);
   useLive(load, [load]);
-  useEffect(() => { (async () => { setTeachers((await call('stats:filterOptions')).teachers); })(); }, [call]);
+  useEffect(() => { (async () => { const o = await call('stats:filterOptions'); setTeachers(o.teachers); setSubjectList(o.subjects); })(); }, [call]);
 
   const columns = useMemo(() => [
     { key: 'date', label: t('date'), render: (r) => <span className="tabular-nums">{fmtDate(r.date, lang)}</span>, exportValue: (r) => fmtDate(r.date, lang) },
@@ -54,8 +58,9 @@ export default function Attendance() {
     },
   ].filter(Boolean), [t, lang, canEdit]);
 
-  const incompleteCount = rows.filter((r) => r.status === 'incomplete').length;
-  const selectedOpen = rows.filter((r) => sel.has(r.id) && r.check_in && !r.check_out);
+  const shownRows = useMemo(() => rows.filter(subjOk), [rows, subjOk]);
+  const incompleteCount = shownRows.filter((r) => r.status === 'incomplete').length;
+  const selectedOpen = shownRows.filter((r) => sel.has(r.id) && r.check_in && !r.check_out);
 
   return (
     <div>
@@ -69,14 +74,15 @@ export default function Attendance() {
             <option value="">{t('all')}</option><option value="open">{t('s_open')}</option><option value="closed">{t('s_closed')}</option><option value="incomplete">{t('s_incomplete')}</option>
           </Select>
         </Field>
-        <Button variant="ghost" onClick={() => setF({ from: '', to: '', status: '' })}>{t('reset')}</Button>
+        <SubjectPicker value={subjects} list={subjectList} onChange={setSubjects} />
+        <Button variant="ghost" onClick={() => { setF({ from: '', to: '', status: '' }); setSubjects(null); }}>{t('reset')}</Button>
         {incompleteCount > 0 && (
           <div className="ms-auto flex items-center gap-2 rounded-xl bg-bad-500/10 px-3 py-2 text-xs font-medium text-bad-500"><AlertTriangle className="size-4" />{t('a_approveHint')}</div>
         )}
       </div>
-      <DataTable id="attendance" columns={columns} rows={rows} selectable={canEdit} selected={sel} onSelect={setSel}
+      <DataTable id="attendance" columns={columns} rows={shownRows} selectable={canEdit} selected={sel} onSelect={setSel}
         toolbar={canEdit && selectedOpen.length > 0 && <Button size="sm" variant="gold" icon={Clock4} onClick={() => setBulk(true)}>{t('a_closeSelected')} ({selectedOpen.length})</Button>}
-        exportInfo={{ title: t('a_title'), fileName: 'attendance', meta: [[t('r_period'), `${f.from ? fmtDate(f.from, lang) : '…'} – ${f.to ? fmtDate(f.to, lang) : '…'}`]] }} />
+        exportInfo={{ title: t('a_title'), fileName: 'attendance', meta: [[t('r_period'), `${f.from ? fmtDate(f.from, lang) : '…'} – ${f.to ? fmtDate(f.to, lang) : '…'}`], ...(subjects ? [[t('subject'), subjects.join('، ') || '—']] : [])] }} />
 
       <RecordModal rec={edit} teachers={teachers} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); load(); }} />
       <ConfirmDialog open={!!del} onClose={() => setDel(null)} danger requireReason title={t('a_deleteQ')}

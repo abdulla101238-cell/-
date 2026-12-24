@@ -2,6 +2,8 @@ import { useCallback, useMemo, useState } from 'react';
 import { UserX, UserCheck, RefreshCw, Undo2, HelpCircle, ChevronRight, ChevronLeft } from 'lucide-react';
 import { useApp, useLive } from '../lib/app';
 import DataTable from '../components/DataTable';
+import SubjectPicker from '../components/SubjectPicker';
+import useSubjects from '../lib/useSubjects';
 import { PageHeader, Button, Badge, Stat, Segmented, Input, ConfirmDialog } from '../components/ui';
 import { todayStr, addDays, fmtDateLong } from '../lib/format';
 
@@ -9,10 +11,11 @@ import { todayStr, addDays, fmtDateLong } from '../lib/format';
 export default function Absence() {
   const { t, call, toast, lang } = useApp();
   const [date, setDate] = useState(todayStr());
-  const [rows, setRows] = useState([]);
+  const [all, setRows] = useState([]);
   const [show, setShow] = useState('none');
   const [sel, setSel] = useState(new Set());
   const [ask, setAsk] = useState(null); // { ids, absent }
+  const [subjects, setSubjects, subjOk] = useSubjects('absence');
 
   const load = useCallback(async () => {
     const r = await call('absence:day', { date });
@@ -20,6 +23,8 @@ export default function Absence() {
   }, [call, date]);
   useLive(load, [load]);
 
+  const subjectList = useMemo(() => [...new Set(all.map((r) => r.subject).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar')), [all]);
+  const rows = useMemo(() => all.filter(subjOk), [all, subjOk]);
   const state = (r) => (r.present ? 'present' : r.absent ? 'absent' : 'none');
   const counts = useMemo(() => rows.reduce((c, r) => { c[state(r)]++; return c; }, { present: 0, absent: 0, none: 0 }), [rows]);
   const shown = useMemo(() => (show === 'all' ? rows : rows.filter((r) => state(r) === show)), [rows, show]);
@@ -65,6 +70,7 @@ export default function Absence() {
         </div>
         {date !== todayStr() && <Button size="sm" variant="ghost" onClick={() => setDate(todayStr())}>{t('ab_today')}</Button>}
         <span className="text-sm text-navy-500 dark:text-navy-300">{fmtDateLong(new Date(`${date}T12:00:00`), lang)}</span>
+        <div className="ms-auto"><SubjectPicker value={subjects} list={subjectList} onChange={(v) => { setSubjects(v); setSel(new Set()); }} /></div>
       </div>
 
       <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -83,7 +89,7 @@ export default function Absence() {
       </div>
 
       <DataTable id="absence" columns={columns} rows={shown} rowKey={(r) => r.teacher_id} selectable selected={sel} onSelect={setSel}
-        emptyText={t('ab_empty')} exportInfo={{ title: `${t('ab_title')} — ${date}`, fileName: `absence-${date}` }}
+        emptyText={t('ab_empty')} exportInfo={{ title: `${t('ab_title')} — ${date}`, fileName: `absence-${date}`, meta: subjects ? [[t('subject'), subjects.join('، ') || '—']] : [] }}
         toolbar={(canMark.length > 0 || canUnmark.length > 0) && (
           <div className="flex flex-wrap gap-2">
             {canMark.length > 0 && <Button size="sm" variant="danger" icon={UserX} onClick={() => setAsk({ ids: canMark.map((r) => r.teacher_id), absent: true })}>{t('ab_markSel')} ({canMark.length})</Button>}
