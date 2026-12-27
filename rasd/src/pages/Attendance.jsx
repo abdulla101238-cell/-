@@ -7,7 +7,7 @@ import SubjectPicker from '../components/SubjectPicker';
 import useSubjects from '../lib/useSubjects';
 import { PageHeader, Button, Modal, Field, Input, Textarea, Select, Badge, IconButton, ConfirmDialog } from '../components/ui';
 import { todayStr, hm, dur, fmtDate } from '../lib/format';
-import { EARLY_REASONS } from '../lib/lateReasons';
+import { EARLY_REASONS, LATE_REASONS } from '../lib/lateReasons';
 
 const statusTone = { open: 'green', closed: 'navy', incomplete: 'red', absent: 'red' };
 
@@ -120,6 +120,20 @@ export function RecordModal({ rec, teachers, onClose, onSaved }) {
     })().catch(() => {});
     return () => { off = true; };
   }, [tid, day, call]);
+  // late reason of this teacher on this day (kept in late_reasons, not on the record)
+  const lTid = r ? Number(r.teacher_id) || null : null; const lDay = r ? r.date : null;
+  const [late, setLate] = useState(null); // { reason, notes } as loaded
+  const [lateReason, setLateReason] = useState('');
+  useEffect(() => {
+    let off = false; setLate(null); setLateReason('');
+    if (!lTid || !/^\d{4}-\d{2}-\d{2}$/.test(lDay || '')) return undefined;
+    (async () => {
+      const d = await call('late:day', { date: lDay });
+      const x = d.rows.find((y) => y.teacher_id === lTid);
+      if (!off) { const v = { reason: (x && x.reason) || '', notes: (x && x.notes) || '' }; setLate(v); setLateReason(v.reason); }
+    })().catch(() => {});
+    return () => { off = true; };
+  }, [lTid, lDay, call]);
   if (!r) return null;
   const isNew = !r.id && !existing;
   const save = async () => {
@@ -131,6 +145,7 @@ export function RecordModal({ rec, teachers, onClose, onSaved }) {
       if (r.id) await call('attendance:update', r.id, payload, why);
       else if (existing) await call('attendance:update', existing.id, { ...payload, notes: r.notes || existing.notes }, why);
       else await call('attendance:add', { ...payload, teacher_id: Number(r.teacher_id) }, why);
+      if (late && lTid && lateReason !== late.reason) await call('late:set', { date: r.date, teacher_ids: [lTid], reason: lateReason, notes: late.notes });
       toast(t('saved')); onSaved();
     } catch (_) { /* shown */ } finally { setBusy(false); }
   };
@@ -154,6 +169,14 @@ export function RecordModal({ rec, teachers, onClose, onSaved }) {
         )}
         <Field label={t('check_in')}><Input type="time" value={r.ci} onChange={(e) => setR({ ...r, ci: e.target.value })} /></Field>
         <Field label={t('check_out')}><Input type="time" value={r.co} onChange={(e) => setR({ ...r, co: e.target.value })} /></Field>
+        {r.ci && (
+          <Field label={t('a_lateReason')} className="col-span-2">
+            <Select value={lateReason} disabled={!late} onChange={(e) => setLateReason(e.target.value)}>
+              <option value="">{t('a_none')}</option>
+              {[...new Set([...LATE_REASONS, ...(lateReason ? [lateReason] : [])])].map((x) => <option key={x} value={x}>{x}</option>)}
+            </Select>
+          </Field>
+        )}
         {r.co && (
           <Field label={t('a_earlyReason')} className="col-span-2">
             <Select value={(r.early_reason !== undefined ? r.early_reason : (existing && existing.early_reason)) || ''} onChange={(e) => setR({ ...r, early_reason: e.target.value })}>
