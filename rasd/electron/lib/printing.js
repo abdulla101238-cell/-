@@ -55,7 +55,7 @@ tr{page-break-inside:avoid}
 .empty{text-align:center;color:#6b7280;padding:30px}
 header.lh{display:block;border:none;padding:0;margin-bottom:8px}
 header.lh img{width:100%;display:block}
-.principal{width:260px;margin-top:40px;margin-inline-start:auto;text-align:center;page-break-inside:avoid}
+.principal{width:340px;margin-top:40px;margin-inline-start:auto;text-align:center;page-break-inside:avoid}
 .principal .pn{font-size:13px;font-weight:700;color:#132840}
 .principal .pt{font-size:12px;color:#374151;margin-top:2px}
 .principal .line{border-bottom:1.5px solid #374151;height:46px;margin:0 20px}

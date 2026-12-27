@@ -7,7 +7,7 @@ const D = {
   k_rangeOvertime: ['حالات التجاوز في الفترة', 'Overtime cases'], r_overtime: ['كشف المتجاوزين لساعات الدوام', 'Over working hours'],
   col_overtime: ['الوقت الإضافي', 'Overtime'], col_overtime_days: ['أيام التجاوز', 'Overtime days'],
   c_dailyHours: ['ساعات الدوام اليومية', 'Daily working hours'], c_overtimeAfter: ['احتساب التجاوز بعد (ساعة)', 'Overtime after (hours)'],
-  s_principal: ['اسم المديرة (أسفل التقارير)', 'Principal name (report footer)'], s_principalTitle: ['المسمى الوظيفي', 'Job title'],
+  s_principal: ['اسم رئيسة المركز (أسفل التقارير)', 'Centre head name (report footer)'], s_principalTitle: ['المسمى الوظيفي', 'Job title'],
   s_reportHeader: ['ترويسة التقارير', 'Report letterhead'], s_reportHeaderHint: ['تظهر أعلى كل التقارير المصدرة (PDF وExcel والطباعة)', 'Shown on top of every exported report'],
   s_defaultHeader: ['الترويسة الافتراضية للمدرسة', 'Default school letterhead'],
   s_wipe: ['مسح جميع المحتويات', 'Erase all data'], s_wipeHint: ['يحذف جميع المعلمين وسجلات الحضور نهائياً. تبقى حسابات المسؤولين والإعدادات وأوقات الدوام، وتُحفظ نسخة احتياطية تلقائياً قبل المسح.', 'Deletes all teachers and attendance records. Admin accounts, settings and working hours are kept; a backup is saved first.'],
@@ -207,7 +207,7 @@ const D = {
   r_base: ['مصدر البيانات', 'Data source'], r_base_daily: ['يومي لكل معلم', 'Daily per teacher'], r_base_totals: ['إجماليات لكل معلم', 'Totals per teacher'], r_base_records: ['السجلات التفصيلية', 'Raw records'],
   r_statusFilter: ['حالة اليوم', 'Day status'], r_generated: ['تاريخ الإصدار', 'Generated'], r_period: ['الفترة', 'Period'],
   r_chooseTeacher: ['يرجى اختيار المعلم', 'Please choose a teacher'], r_sortBy: ['ترتيب حسب', 'Sort by'], r_asc: ['تصاعدي', 'Ascending'], r_desc: ['تنازلي', 'Descending'],
-  r_signCommittee: ['رئيس لجنة التصحيح', 'Committee head'], r_signPrincipal: ['مديرة المدرسة', 'School principal'], r_signPrepared: ['أعدّه', 'Prepared by'],
+  r_signCommittee: ['رئيس لجنة التصحيح', 'Committee head'], r_signPrincipal: ['رئيسة المركز', 'Centre head'], r_signPrepared: ['أعدّه', 'Prepared by'],
   r_onlyLate: ['التأخير فقط', 'Late only'], r_onlyAbsent: ['الغياب فقط', 'Absent only'], r_onlyEarly: ['الانصراف المبكر فقط', 'Early leave only'],
 
   // columns

@@ -26,9 +26,9 @@ const DEFAULT_SETTINGS = {
   adminIdleMin: 0,
   adminSessionHours: 0, // max time an admin stays logged in before signing in again (0 = until logout)
   principalName: 'هيفاء محمد بوحمود القحطاني',
-  principalTitle: 'مديرة المدرسة',
+  principalTitle: 'رئيسة مركز الحد الثانوية للبنات للتصحيح المركزي',
   principalNameEn: 'Haifa Mohammed Buhmood Al-Qahtani',
-  principalTitleEn: 'School Principal',
+  principalTitleEn: 'Head of Al Hidd Secondary Girls School Central Marking Centre',
   reportHeader: null,
   minActionGapSec: 60,
   showDuration: true,
