@@ -532,11 +532,15 @@ class Rasd {
     const before = this.getTeacher(id);
     if (!before) throw new AppError('NOT_FOUND');
     const n = this.s.get('SELECT COUNT(*) AS n FROM attendance WHERE teacher_id = ?', [id]).n;
-    if (n > 0) throw new AppError('TEACHER_HAS_RECORDS', { count: n });
+    // a full admin may delete a teacher together with all her records; others only a teacher without records
+    if (n > 0 && !(actor && actor.role !== 'limited')) throw new AppError('TEACHER_HAS_RECORDS', { count: n });
     this.s.transaction(() => {
+      this.s.run('DELETE FROM attendance WHERE teacher_id = ?', [id]);
+      this.s.run('DELETE FROM absences WHERE teacher_id = ?', [id]);
+      this.s.run('DELETE FROM late_reasons WHERE teacher_id = ?', [id]);
       this.s.run('DELETE FROM cycle_teachers WHERE teacher_id = ?', [id]);
       this.s.run('DELETE FROM teachers WHERE id = ?', [id]);
-      this.audit(actor, 'teacher.delete', 'teacher', id, before, null, reason);
+      this.audit(actor, 'teacher.delete', 'teacher', id, { ...before, attendance_records: n }, null, reason);
     });
     return true;
   }

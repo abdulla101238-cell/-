@@ -157,7 +157,7 @@ const D = {
   personal_no: ['الرقم الشخصي', 'Personal No.'], name: ['الاسم', 'Name'], school: ['المدرسة', 'School'], subject: ['المادة', 'Subject'],
   group_name: ['مجموعة التصحيح', 'Marking group'], phone: ['الهاتف', 'Phone'], in_cycle: ['مشارك', 'Participating'],
   records: ['السجلات', 'Records'], t_count: ['معلم/ة', 'teachers'], t_activeOnly: ['النشطون', 'Active'], t_disabledOnly: ['المعطّلون', 'Disabled'],
-  t_confirmDelete: ['حذف المعلم نهائياً؟', 'Delete teacher permanently?'], t_disableQ: ['تعطيل المعلم؟ لن يتمكن من التسجيل', 'Disable teacher? They will not be able to check in'],
+  t_confirmDelete: ['حذف المعلم نهائياً؟', 'Delete teacher permanently?'], t_deleteRecords: ['تنبيه: سيتم حذف جميع سجلاتها أيضاً ({count} سجل حضور) مع الغياب وأسباب التأخير، ولا يمكن التراجع إلا من نسخة احتياطية.', 'Warning: all {count} attendance records, absences and late reasons will be deleted too; only a backup can restore them.'], t_disableQ: ['تعطيل المعلم؟ لن يتمكن من التسجيل', 'Disable teacher? They will not be able to check in'],
   imp_title: ['استيراد المعلمين من ملف Excel', 'Import teachers from Excel'], imp_pick: ['اختيار ملف', 'Choose file'],
   imp_hint: ['يجب أن يحتوي الملف على عمودَي "الرقم الشخصي" (9 أرقام) و"الاسم". الأعمدة الأخرى اختيارية: المدرسة، المادة، الهاتف.', 'File must contain "Personal Number" (9 digits) and "Name" columns. Optional: School, Subject, Phone.'],
   imp_new: ['جديد', 'New'], imp_exists: ['مسجل مسبقاً', 'Exists'], imp_dupFile: ['مكرر في الملف', 'Duplicate in file'], imp_invalid: ['غير صالح', 'Invalid'],

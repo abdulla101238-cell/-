@@ -45,7 +45,7 @@ export default function Teachers() {
           {r.active
             ? <IconButton icon={Ban} title={t('disable')} className="text-gold-600" onClick={() => setConfirm({ kind: 'disable', row: r })} />
             : <IconButton icon={CheckCircle2} title={t('enable')} className="text-ok-500" onClick={async () => { await call('teachers:setActive', r.id, true, null); load(); }} />}
-          <IconButton icon={Trash2} title={t('delete')} variant="dangerGhost" onClick={() => setConfirm({ kind: 'delete', row: r })} />
+          <IconButton icon={Trash2} title={t('delete')} variant="dangerGhost" onClick={() => setConfirm({ kind: 'delete', row: r, n: Number(r.records) || 0 })} />
         </div>
       ),
     },
@@ -81,7 +81,7 @@ export default function Teachers() {
 
       <ConfirmDialog open={!!confirm} onClose={() => setConfirm(null)} danger
         title={confirm && (confirm.kind === 'delete' ? t('t_confirmDelete') : t('t_disableQ'))}
-        message={confirm && `${confirm.row.name} — ${confirm.row.personal_no}`}
+        message={confirm && `${confirm.row.name} — ${confirm.row.personal_no}${confirm.kind === 'delete' && confirm.n ? `\n${t('t_deleteRecords', { count: confirm.n })}` : ''}`}
         requireReason confirmText={confirm && (confirm.kind === 'delete' ? t('delete') : t('disable'))}
         onConfirm={async (reason) => {
           if (confirm.kind === 'delete') await call('teachers:delete', confirm.row.id, reason);

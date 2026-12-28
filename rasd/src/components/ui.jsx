@@ -135,7 +135,7 @@ export function ConfirmDialog({ open, title, message, danger, requireReason, con
           {confirmText || t('confirm')}
         </Button>
       </>}>
-      {message && <p className="mb-3 text-sm text-navy-600 dark:text-navy-300">{message}</p>}
+      {message && <p className="mb-3 whitespace-pre-line text-sm text-navy-600 dark:text-navy-300">{message}</p>}
       {requireReason && <Field label={t('reason')} required><Textarea autoFocus value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t('reasonPh')} /></Field>}
     </Modal>
   );

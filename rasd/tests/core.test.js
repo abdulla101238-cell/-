@@ -287,3 +287,18 @@ test('kiosk asks for a reason when leaving before the end of the day', async () 
   assert.equal(app.checkOut('850101234', { earlyReason: 'x' }).earlyReason, null);
 });
 
+test('a full admin can delete a teacher with records; a limited account cannot', async () => {
+  setTime(6, 7, 30);
+  const { app, admin } = await setup();
+  const a = app.createTeacher({ personal_no: '850101234', name: 'فاطمة أحمد' }, admin);
+  const b = app.createTeacher({ personal_no: '850101235', name: 'مريم علي' }, admin);
+  app.checkIn('850101234'); app.checkIn('850101235');
+  app.setLateReason({ date: '2026-12-06', teacher_ids: [a.id], reason: 'ازدحام مروري' }, admin);
+  const lim = app.createAdmin({ username: 'Haifa', full_name: 'المديرة', password: 'pass123', role: 'limited' }, admin);
+  assert.throws(() => app.deleteTeacher(a.id, 'x', app.listAdmins().find((x) => x.id === lim.id)), /TEACHER_HAS_RECORDS/);
+  app.deleteTeacher(a.id, 'خطأ في الإدخال', admin);
+  assert.equal(app.getTeacher(a.id), null);
+  assert.equal(app.listAttendance({}).filter((r) => r.teacher_id === a.id).length, 0);
+  assert.equal(app.listAttendance({}).filter((r) => r.teacher_id === b.id).length, 1);
+  assert.equal(app.lateDay({ date: '2026-12-06' }).rows.map((r) => r.teacher_id).join(), String(b.id));
+});
