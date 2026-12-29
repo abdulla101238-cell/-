@@ -28,7 +28,7 @@ export default function SubjectPicker({ value, list, onChange }) {
           <span className="truncate">{label}</span><ChevronDown className="size-4 shrink-0 text-navy-400" />
         </button>
         {open && (
-          <div className="absolute start-0 top-full z-30 mt-1 w-72 rounded-2xl border border-navy-100 bg-white p-2 shadow-xl dark:border-navy-700 dark:bg-navy-900">
+          <div className="absolute left-1/2 top-full z-30 mt-1 w-72 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-2xl border border-navy-100 bg-white p-2 shadow-xl dark:border-navy-700 dark:bg-navy-900">
             {list.length > 8 && <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} className="mb-2 h-9 text-sm" />}
             <div className="mb-1 flex gap-1 border-b border-navy-100 pb-2 dark:border-navy-800">
               <button type="button" className="flex-1 rounded-lg px-2 py-1.5 text-xs font-semibold text-navy-700 hover:bg-navy-50 dark:text-navy-100 dark:hover:bg-navy-800" onClick={() => onChange(null)}>{t('r_selectAll')}</button>

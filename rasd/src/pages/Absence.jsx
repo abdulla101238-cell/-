@@ -61,7 +61,8 @@ export default function Absence() {
       <PageHeader title={t('ab_title')} icon={UserX} subtitle={t('ab_sub')}
         actions={<Button variant="outline" size="sm" icon={RefreshCw} onClick={load}>{t('refresh')}</Button>} />
 
-      <div className="card mb-4 flex flex-wrap items-center gap-3 p-4">
+      <div className="card mb-4 grid items-center gap-3 p-4 lg:grid-cols-[1fr_auto_1fr]">
+        <div className="flex flex-wrap items-center gap-3">
         <span className="text-sm font-semibold text-navy-600 dark:text-navy-200">{t('date')}</span>
         <div className="flex items-center gap-1">
           <button className="flex size-9 items-center justify-center rounded-xl hover:bg-navy-50 dark:hover:bg-navy-800" title={t('ab_prev')} onClick={() => setDate(addDays(date, -1))}><ChevronRight className="size-4 ltr:rotate-180" /></button>
@@ -70,7 +71,8 @@ export default function Absence() {
         </div>
         {date !== todayStr() && <Button size="sm" variant="ghost" onClick={() => setDate(todayStr())}>{t('ab_today')}</Button>}
         <span className="text-sm text-navy-500 dark:text-navy-300">{fmtDateLong(new Date(`${date}T12:00:00`), lang)}</span>
-        <div className="ms-auto"><SubjectPicker value={subjects} list={subjectList} onChange={(v) => { setSubjects(v); setSel(new Set()); }} /></div>
+        </div>
+        <div className="flex justify-center"><SubjectPicker value={subjects} list={subjectList} onChange={(v) => { setSubjects(v); setSel(new Set()); }} /></div>
       </div>
 
       <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
