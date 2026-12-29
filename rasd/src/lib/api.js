@@ -1,4 +1,6 @@
 // All data goes through the server (/api/call): the hosted cloud API, or the desktop app's local server.
+// VITE_API_BASE: the API host when the pages are served from elsewhere (GitHub Pages + Supabase).
+export const API_BASE = (import.meta.env.VITE_API_BASE || '').replace(/\/$/, '');
 const TOKEN_KEY = 'rasd.token';
 export const getToken = () => { try { return localStorage.getItem(TOKEN_KEY); } catch (_) { return null; } };
 export const setToken = (t) => { try { if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); } catch (_) { /* ignore */ } };
@@ -6,7 +8,7 @@ export const setToken = (t) => { try { if (t) localStorage.setItem(TOKEN_KEY, t)
 export async function api(channel, ...args) {
   let res;
   try {
-    const r = await fetch('/api/call', {
+    const r = await fetch(`${API_BASE}/api/call`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}) },
       body: JSON.stringify({ channel, args }),

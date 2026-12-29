@@ -14,7 +14,8 @@
     "dist:win": "bash scripts/build-installer.sh",
     "dist:linux": "npm run build:renderer && electron-builder --linux dir",
     "test": "node --test tests/*.test.js",
-    "dist:win:builder": "npm run build:renderer && electron-builder --win nsis --x64"
+    "dist:win:builder": "npm run build:renderer && electron-builder --win nsis --x64",
+    "build:pages": "VITE_API_BASE=https://tdvjrsnmixpooohmnczs.supabase.co/functions/v1 vite build --outDir ../docs --emptyOutDir && touch ../docs/.nojekyll && node scripts/build-api-supabase.mjs"
   },
   "dependencies": {
     "@netlify/blobs": "^11.1.12",

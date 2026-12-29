@@ -8,7 +8,7 @@
  * (onlyIfMatch). If another device saved first, the request is replayed on the
  * fresh state, so concurrent writes from several devices are never lost.
  */
-process.env.TZ = process.env.APP_TZ || 'Asia/Bahrain';
+try { process.env.TZ = process.env.APP_TZ || 'Asia/Bahrain'; } catch (_) { /* read-only env (edge runtime): the host entry handles the time zone */ }
 
 const T = require('./time');
 const { Store } = require('./db');
@@ -28,7 +28,7 @@ let lastStaleCheck = 0;
 let lastAutoCheck = 0;
 
 function dbKey() {
-  const hex = process.env.RASD_DB_KEY || '';
+  const hex = globalThis.__RASD_DB_KEY__ || process.env.RASD_DB_KEY || '';
   if (!/^[0-9a-f]{64}$/i.test(hex)) throw new Error('RASD_DB_KEY must be 64 hex characters');
   return Buffer.from(hex, 'hex');
 }
@@ -130,7 +130,7 @@ const json = (obj, status = 200) => new Response(JSON.stringify(obj), {
 async function handle(req, env) {
   const url = new URL(req.url);
   const p = url.pathname;
-  const origin = process.env.URL || url.origin;
+  const origin = globalThis.__PUBLIC_URL__ || process.env.URL || url.origin;
   if (p === '/api/ping') return json({ ok: true, app: 'RASD', store: STORE });
 
   const blobs = env.getStore({ name: STORE, consistency: 'strong' });

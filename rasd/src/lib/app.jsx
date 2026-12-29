@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { api, setToken, onChange } from './api';
+import { api, setToken, onChange, API_BASE } from './api';
 import { translate } from './i18n';
 
 const Ctx = createContext(null);
@@ -41,13 +41,13 @@ export function AppProvider({ children }) {
     const tick = async () => {
       if (!document.hidden) {
         try {
-          const r = await fetch('/api/version', { cache: 'no-store' }).then((x) => x.json());
+          const r = await fetch(`${API_BASE}/api/version`, { cache: 'no-store' }).then((x) => x.json());
           setOnline(true);
           if (last !== null && r.v !== last) setVersion((v) => v + 1);
           last = r.v;
         } catch (_) { setOnline(false); }
       }
-      if (!stop) timer = setTimeout(tick, 8000);
+      if (!stop) timer = setTimeout(tick, API_BASE ? 30000 : 8000);
     };
     tick();
     const vis = () => { if (!document.hidden) { clearTimeout(timer); tick(); } };

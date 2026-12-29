@@ -72,7 +72,7 @@ export default function Settings() {
       <Section icon={FileText} title={t('s_reportHeader')}>
         <p className="mb-3 text-xs text-navy-400">{t('s_reportHeaderHint')}</p>
         <div className="overflow-hidden rounded-xl border border-navy-100 bg-white p-2 dark:border-navy-800">
-          <img src={s.reportHeader || '/report-assets/letterhead.jpg'} alt="" className="mx-auto max-h-40 w-full object-contain" />
+          <img src={s.reportHeader || './report-assets/letterhead.jpg'} alt="" className="mx-auto max-h-40 w-full object-contain" />
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <Button size="sm" variant="outline" icon={Image} onClick={() => pick('reportHeader', 4)}>{t('s_choose')}</Button>
