@@ -1,4 +1,4 @@
-import { createRequire as __cr } from 'node:module'; import __process from 'node:process'; import { Buffer as __Buffer } from 'node:buffer'; globalThis.process ??= __process; globalThis.Buffer ??= __Buffer; const require = __cr(import.meta.url); const __filename = '/rasd/api.mjs'; const __dirname = '/rasd';
+import { createRequire as __cr } from 'node:module'; import __process from 'node:process'; import { Buffer as __Buffer } from 'node:buffer'; globalThis.process ??= __process; globalThis.Buffer ??= __Buffer; const require = __cr('file:///rasd/api.mjs'); const __filename = '/rasd/api.mjs'; const __dirname = '/rasd';
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;

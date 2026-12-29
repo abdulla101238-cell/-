@@ -27,7 +27,7 @@ await build({
       "import __process from 'node:process';",
       "import { Buffer as __Buffer } from 'node:buffer';",
       'globalThis.process ??= __process; globalThis.Buffer ??= __Buffer;',
-      "const require = __cr(import.meta.url);",
+      "const require = __cr('file:///rasd/api.mjs');",
       "const __filename = '/rasd/api.mjs'; const __dirname = '/rasd';",
     ].join(' '),
   },
