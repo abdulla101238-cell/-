@@ -1,5 +1,16 @@
 // Bundles the cloud API into one ES module for Supabase Edge Functions (Deno).
 import { build } from 'esbuild';
+import { builtinModules } from 'node:module';
+
+// Deno only accepts Node built-ins with the node: prefix.
+const nodePrefix = {
+  name: 'node-prefix',
+  setup(b) {
+    const names = new Set(builtinModules);
+    b.onResolve({ filter: /^[a-z_/]+$/ }, (a) => (names.has(a.path) ? { path: `node:${a.path}`, external: true } : undefined));
+    b.onResolve({ filter: /^node:/ }, (a) => ({ path: a.path, external: true }));
+  },
+};
 
 await build({
   entryPoints: ['server/api-supabase.mjs'],
@@ -20,6 +31,7 @@ await build({
       "const __filename = '/rasd/api.mjs'; const __dirname = '/rasd';",
     ].join(' '),
   },
+  plugins: [nodePrefix],
   logLevel: 'warning',
 });
 console.log('built cloud-build/api-supabase.mjs');

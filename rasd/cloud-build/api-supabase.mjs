@@ -2827,7 +2827,7 @@ var require_sql_wasm = __commonJS({
 var require_crypto = __commonJS({
   "electron/lib/crypto.js"(exports2, module2) {
     "use strict";
-    var crypto5 = __require("crypto");
+    var crypto5 = __require("node:crypto");
     var MAGIC = Buffer.from("RASD1");
     function hashPassword(password) {
       const salt = crypto5.randomBytes(16);
@@ -2896,8 +2896,8 @@ var require_crypto = __commonJS({
 var require_db = __commonJS({
   "electron/lib/db.js"(exports2, module2) {
     "use strict";
-    var fs = __require("fs");
-    var path = __require("path");
+    var fs = __require("node:fs");
+    var path = __require("node:path");
     var initSqlJs = require_sql_wasm();
     var { encrypt: encrypt2, decrypt, isEncrypted } = require_crypto();
     var SQL = null;
@@ -3389,7 +3389,7 @@ var require_services = __commonJS({
       }
       /* ───────────────────────────── sessions ───────────────────────────── */
       createSession(adminId) {
-        const token = __require("crypto").randomBytes(24).toString("hex");
+        const token = __require("node:crypto").randomBytes(24).toString("hex");
         const ts = this.now();
         this.s.run("INSERT INTO sessions(token, admin_id, created_at, last_at) VALUES(?,?,?,?)", [token, adminId, ts, ts]);
         return token;
@@ -6527,8 +6527,8 @@ var require_qrcode = __commonJS({
 var require_chunkstream = __commonJS({
   "node_modules/pngjs/lib/chunkstream.js"(exports2, module2) {
     "use strict";
-    var util = __require("util");
-    var Stream = __require("stream");
+    var util = __require("node:util");
+    var Stream = __require("node:stream");
     var ChunkStream = module2.exports = function() {
       Stream.call(this);
       this._buffers = [];
@@ -6909,7 +6909,7 @@ var require_filter_parse = __commonJS({
 var require_filter_parse_async = __commonJS({
   "node_modules/pngjs/lib/filter-parse-async.js"(exports2, module2) {
     "use strict";
-    var util = __require("util");
+    var util = __require("node:util");
     var ChunkStream = require_chunkstream();
     var Filter = require_filter_parse();
     var FilterAsync = module2.exports = function(bitmapInfo) {
@@ -7560,8 +7560,8 @@ var require_format_normaliser = __commonJS({
 var require_parser_async = __commonJS({
   "node_modules/pngjs/lib/parser-async.js"(exports2, module2) {
     "use strict";
-    var util = __require("util");
-    var zlib = __require("zlib");
+    var util = __require("node:util");
+    var zlib = __require("node:zlib");
     var ChunkStream = require_chunkstream();
     var FilterAsync = require_filter_parse_async();
     var Parser = require_parser();
@@ -7982,7 +7982,7 @@ var require_packer = __commonJS({
     var CrcStream = require_crc();
     var bitPacker = require_bitpacker();
     var filter = require_filter_pack();
-    var zlib = __require("zlib");
+    var zlib = __require("node:zlib");
     var Packer = module2.exports = function(options) {
       this._options = options;
       options.deflateChunkSize = options.deflateChunkSize || 32 * 1024;
@@ -8078,8 +8078,8 @@ var require_packer = __commonJS({
 var require_packer_async = __commonJS({
   "node_modules/pngjs/lib/packer-async.js"(exports2, module2) {
     "use strict";
-    var util = __require("util");
-    var Stream = __require("stream");
+    var util = __require("node:util");
+    var Stream = __require("node:stream");
     var constants = require_constants();
     var Packer = require_packer();
     var PackerAsync = module2.exports = function(opt) {
@@ -8120,10 +8120,10 @@ var require_packer_async = __commonJS({
 var require_sync_inflate = __commonJS({
   "node_modules/pngjs/lib/sync-inflate.js"(exports2, module2) {
     "use strict";
-    var assert = __require("assert").ok;
-    var zlib = __require("zlib");
-    var util = __require("util");
-    var kMaxLength = __require("buffer").kMaxLength;
+    var assert = __require("node:assert").ok;
+    var zlib = __require("node:zlib");
+    var util = __require("node:util");
+    var kMaxLength = __require("node:buffer").kMaxLength;
     function Inflate(opts) {
       if (!(this instanceof Inflate)) {
         return new Inflate(opts);
@@ -8320,7 +8320,7 @@ var require_parser_sync = __commonJS({
   "node_modules/pngjs/lib/parser-sync.js"(exports2, module2) {
     "use strict";
     var hasSyncZlib = true;
-    var zlib = __require("zlib");
+    var zlib = __require("node:zlib");
     var inflateSync = require_sync_inflate();
     if (!zlib.deflateSync) {
       hasSyncZlib = false;
@@ -8411,7 +8411,7 @@ var require_packer_sync = __commonJS({
   "node_modules/pngjs/lib/packer-sync.js"(exports2, module2) {
     "use strict";
     var hasSyncZlib = true;
-    var zlib = __require("zlib");
+    var zlib = __require("node:zlib");
     if (!zlib.deflateSync) {
       hasSyncZlib = false;
     }
@@ -8470,8 +8470,8 @@ var require_png_sync = __commonJS({
 var require_png = __commonJS({
   "node_modules/pngjs/lib/png.js"(exports2) {
     "use strict";
-    var util = __require("util");
-    var Stream = __require("stream");
+    var util = __require("node:util");
+    var Stream = __require("node:stream");
     var Parser = require_parser_async();
     var Packer = require_packer_async();
     var PNGSync = require_png_sync();
@@ -8686,7 +8686,7 @@ var require_utils2 = __commonJS({
 // node_modules/qrcode/lib/renderer/png.js
 var require_png2 = __commonJS({
   "node_modules/qrcode/lib/renderer/png.js"(exports2) {
-    var fs = __require("fs");
+    var fs = __require("node:fs");
     var PNG = require_png().PNG;
     var Utils = require_utils2();
     exports2.render = function render(qrData, options) {
@@ -8805,7 +8805,7 @@ var require_utf8 = __commonJS({
         cb = options;
         options = void 0;
       }
-      const fs = __require("fs");
+      const fs = __require("node:fs");
       const utf8 = exports2.render(qrData, options);
       fs.writeFile(path, utf8, cb);
     };
@@ -8981,7 +8981,7 @@ var require_svg = __commonJS({
         cb = options;
         options = void 0;
       }
-      const fs = __require("fs");
+      const fs = __require("node:fs");
       const svgTag = exports2.render(qrData, options);
       const xmlStr = '<?xml version="1.0" encoding="utf-8"?><!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">' + svgTag;
       fs.writeFile(path, xmlStr, cb);
@@ -12108,7 +12108,7 @@ var require_data_validations = __commonJS({
 var require_encryptor = __commonJS({
   "node_modules/exceljs/lib/utils/encryptor.js"(exports2, module2) {
     "use strict";
-    var crypto5 = __require("crypto");
+    var crypto5 = __require("node:crypto");
     var Encryptor = {
       /**
        * Calculate a hash of the concatenated buffers with the given algorithm.
@@ -13302,14 +13302,14 @@ var require_isarray = __commonJS({
 // node_modules/jszip/node_modules/readable-stream/lib/internal/streams/stream.js
 var require_stream = __commonJS({
   "node_modules/jszip/node_modules/readable-stream/lib/internal/streams/stream.js"(exports2, module2) {
-    module2.exports = __require("stream");
+    module2.exports = __require("node:stream");
   }
 });
 
 // node_modules/jszip/node_modules/safe-buffer/index.js
 var require_safe_buffer = __commonJS({
   "node_modules/jszip/node_modules/safe-buffer/index.js"(exports2, module2) {
-    var buffer = __require("buffer");
+    var buffer = __require("node:buffer");
     var Buffer2 = buffer.Buffer;
     function copyProps(src, dst) {
       for (var key in src) {
@@ -13426,7 +13426,7 @@ var require_util = __commonJS({
       typeof arg === "undefined";
     }
     exports2.isPrimitive = isPrimitive2;
-    exports2.isBuffer = __require("buffer").Buffer.isBuffer;
+    exports2.isBuffer = __require("node:buffer").Buffer.isBuffer;
     function objectToString(o) {
       return Object.prototype.toString.call(o);
     }
@@ -13469,7 +13469,7 @@ var require_inherits_browser = __commonJS({
 var require_inherits = __commonJS({
   "node_modules/inherits/inherits.js"(exports2, module2) {
     try {
-      util = __require("util");
+      util = __require("node:util");
       if (typeof util.inherits !== "function") throw "";
       module2.exports = util.inherits;
     } catch (e) {
@@ -13489,7 +13489,7 @@ var require_BufferList = __commonJS({
       }
     }
     var Buffer2 = require_safe_buffer().Buffer;
-    var util = __require("util");
+    var util = __require("node:util");
     function copyBuffer(src, target, offset) {
       src.copy(target, offset);
     }
@@ -13629,7 +13629,7 @@ var require_destroy = __commonJS({
 // node_modules/util-deprecate/node.js
 var require_node = __commonJS({
   "node_modules/util-deprecate/node.js"(exports2, module2) {
-    module2.exports = __require("util").deprecate;
+    module2.exports = __require("node:util").deprecate;
   }
 });
 
@@ -14397,7 +14397,7 @@ var require_stream_readable = __commonJS({
     var isArray = require_isarray();
     var Duplex;
     Readable.ReadableState = ReadableState;
-    var EE = __require("events").EventEmitter;
+    var EE = __require("node:events").EventEmitter;
     var EElistenerCount = function(emitter, type) {
       return emitter.listeners(type).length;
     };
@@ -14413,7 +14413,7 @@ var require_stream_readable = __commonJS({
     }
     var util = Object.create(require_util());
     util.inherits = require_inherits();
-    var debugUtil = __require("util");
+    var debugUtil = __require("node:util");
     var debug = void 0;
     if (debugUtil && debugUtil.debuglog) {
       debug = debugUtil.debuglog("stream");
@@ -15196,7 +15196,7 @@ var require_stream_passthrough = __commonJS({
 // node_modules/jszip/node_modules/readable-stream/readable.js
 var require_readable = __commonJS({
   "node_modules/jszip/node_modules/readable-stream/readable.js"(exports2, module2) {
-    var Stream = __require("stream");
+    var Stream = __require("node:stream");
     if (process.env.READABLE_STREAM === "disable" && Stream) {
       module2.exports = Stream;
       exports2 = module2.exports = Stream.Readable;
@@ -22987,7 +22987,7 @@ var require_lib4 = __commonJS({
 // node_modules/readable-stream/lib/internal/streams/stream.js
 var require_stream2 = __commonJS({
   "node_modules/readable-stream/lib/internal/streams/stream.js"(exports2, module2) {
-    module2.exports = __require("stream");
+    module2.exports = __require("node:stream");
   }
 });
 
@@ -23059,9 +23059,9 @@ var require_buffer_list = __commonJS({
       }
       return (hint === "string" ? String : Number)(input);
     }
-    var _require = __require("buffer");
+    var _require = __require("node:buffer");
     var Buffer2 = _require.Buffer;
-    var _require2 = __require("util");
+    var _require2 = __require("node:util");
     var inspect = _require2.inspect;
     var custom = inspect && inspect.custom || "inspect";
     function copyBuffer(src, target, offset) {
@@ -23466,7 +23466,7 @@ var require_stream_writable2 = __commonJS({
       deprecate: require_node()
     };
     var Stream = require_stream2();
-    var Buffer2 = __require("buffer").Buffer;
+    var Buffer2 = __require("node:buffer").Buffer;
     var OurUint8Array = (typeof global !== "undefined" ? global : typeof window !== "undefined" ? window : typeof self !== "undefined" ? self : {}).Uint8Array || function() {
     };
     function _uint8ArrayToBuffer(chunk) {
@@ -24014,7 +24014,7 @@ var require_stream_duplex2 = __commonJS({
 // node_modules/safe-buffer/index.js
 var require_safe_buffer2 = __commonJS({
   "node_modules/safe-buffer/index.js"(exports2, module2) {
-    var buffer = __require("buffer");
+    var buffer = __require("node:buffer");
     var Buffer2 = buffer.Buffer;
     function copyProps(src, dst) {
       for (var key in src) {
@@ -24707,12 +24707,12 @@ var require_stream_readable2 = __commonJS({
     module2.exports = Readable;
     var Duplex;
     Readable.ReadableState = ReadableState;
-    var EE = __require("events").EventEmitter;
+    var EE = __require("node:events").EventEmitter;
     var EElistenerCount = function EElistenerCount2(emitter, type) {
       return emitter.listeners(type).length;
     };
     var Stream = require_stream2();
-    var Buffer2 = __require("buffer").Buffer;
+    var Buffer2 = __require("node:buffer").Buffer;
     var OurUint8Array = (typeof global !== "undefined" ? global : typeof window !== "undefined" ? window : typeof self !== "undefined" ? self : {}).Uint8Array || function() {
     };
     function _uint8ArrayToBuffer(chunk) {
@@ -24721,7 +24721,7 @@ var require_stream_readable2 = __commonJS({
     function _isUint8Array(obj2) {
       return Buffer2.isBuffer(obj2) || obj2 instanceof OurUint8Array;
     }
-    var debugUtil = __require("util");
+    var debugUtil = __require("node:util");
     var debug;
     if (debugUtil && debugUtil.debuglog) {
       debug = debugUtil.debuglog("stream");
@@ -25639,7 +25639,7 @@ var require_pipeline = __commonJS({
 // node_modules/readable-stream/readable.js
 var require_readable2 = __commonJS({
   "node_modules/readable-stream/readable.js"(exports2, module2) {
-    var Stream = __require("stream");
+    var Stream = __require("node:stream");
     if (process.env.READABLE_STREAM === "disable" && Stream) {
       module2.exports = Stream.Readable;
       Object.assign(module2.exports, Stream);
@@ -25661,7 +25661,7 @@ var require_readable2 = __commonJS({
 // node_modules/exceljs/lib/utils/utils.js
 var require_utils4 = __commonJS({
   "node_modules/exceljs/lib/utils/utils.js"(exports2, module2) {
-    var fs = __require("fs");
+    var fs = __require("node:fs");
     var inherits2 = function(cls, superCtor, statics, prototype) {
       cls.super_ = superCtor;
       if (!prototype) {
@@ -26172,7 +26172,7 @@ var require_stream_buf = __commonJS({
 var require_browser_buffer_encode = __commonJS({
   "node_modules/exceljs/lib/utils/browser-buffer-encode.js"(exports2) {
     var textEncoder = typeof TextEncoder === "undefined" ? null : new TextEncoder("utf-8");
-    var { Buffer: Buffer2 } = __require("buffer");
+    var { Buffer: Buffer2 } = __require("node:buffer");
     function stringToBuffer(str) {
       if (typeof str !== "string") {
         return str;
@@ -26189,7 +26189,7 @@ var require_browser_buffer_encode = __commonJS({
 // node_modules/exceljs/lib/utils/zip-stream.js
 var require_zip_stream = __commonJS({
   "node_modules/exceljs/lib/utils/zip-stream.js"(exports2, module2) {
-    var events = __require("events");
+    var events = __require("node:events");
     var JSZip = require_lib4();
     var StreamBuf = require_stream_buf();
     var { stringToBuffer } = require_browser_buffer_encode();
@@ -34668,7 +34668,7 @@ var require_conditional_formattings_xform = __commonJS({
 });
 
 // node_modules/uuid/dist/esm-node/rng.js
-import crypto2 from "crypto";
+import crypto2 from "node:crypto";
 function rng() {
   if (poolPtr > rnds8Pool.length - 16) {
     crypto2.randomFillSync(rnds8Pool);
@@ -34871,7 +34871,7 @@ var init_v35 = __esm({
 });
 
 // node_modules/uuid/dist/esm-node/md5.js
-import crypto3 from "crypto";
+import crypto3 from "node:crypto";
 function md5(bytes) {
   if (Array.isArray(bytes)) {
     bytes = Buffer.from(bytes);
@@ -34923,7 +34923,7 @@ var init_v4 = __esm({
 });
 
 // node_modules/uuid/dist/esm-node/sha1.js
-import crypto4 from "crypto";
+import crypto4 from "node:crypto";
 function sha1(bytes) {
   if (Array.isArray(bytes)) {
     bytes = Buffer.from(bytes);
@@ -37882,7 +37882,7 @@ var require_theme1 = __commonJS({
 // node_modules/exceljs/lib/xlsx/xlsx.js
 var require_xlsx = __commonJS({
   "node_modules/exceljs/lib/xlsx/xlsx.js"(exports2, module2) {
-    var fs = __require("fs");
+    var fs = __require("node:fs");
     var JSZip = require_lib4();
     var { PassThrough } = require_readable2();
     var ZipStream = require_zip_stream();
@@ -39602,7 +39602,7 @@ var require_CsvFormatterStream = __commonJS({
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.CsvFormatterStream = void 0;
-    var stream_1 = __require("stream");
+    var stream_1 = __require("node:stream");
     var formatter_1 = require_formatter();
     var CsvFormatterStream = class extends stream_1.Transform {
       constructor(formatterOptions) {
@@ -39693,9 +39693,9 @@ var require_src = __commonJS({
     };
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.writeToPath = exports2.writeToString = exports2.writeToBuffer = exports2.writeToStream = exports2.write = exports2.format = exports2.FormatterOptions = exports2.CsvFormatterStream = void 0;
-    var util_1 = __require("util");
-    var stream_1 = __require("stream");
-    var fs = __importStar(__require("fs"));
+    var util_1 = __require("node:util");
+    var stream_1 = __require("node:stream");
+    var fs = __importStar(__require("node:fs"));
     var FormatterOptions_1 = require_FormatterOptions();
     var CsvFormatterStream_1 = require_CsvFormatterStream();
     __exportStar(require_types(), exports2);
@@ -41747,8 +41747,8 @@ var require_CsvParserStream = __commonJS({
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.CsvParserStream = void 0;
-    var string_decoder_1 = __require("string_decoder");
-    var stream_1 = __require("stream");
+    var string_decoder_1 = __require("node:string_decoder");
+    var stream_1 = __require("node:stream");
     var transforms_1 = require_transforms();
     var parser_1 = require_parser2();
     var CsvParserStream = class _CsvParserStream extends stream_1.Transform {
@@ -41974,8 +41974,8 @@ var require_src2 = __commonJS({
     };
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.parseString = exports2.parseFile = exports2.parseStream = exports2.parse = exports2.ParserOptions = exports2.CsvParserStream = void 0;
-    var fs = __importStar(__require("fs"));
-    var stream_1 = __require("stream");
+    var fs = __importStar(__require("node:fs"));
+    var stream_1 = __require("node:stream");
     var ParserOptions_1 = require_ParserOptions();
     var CsvParserStream_1 = require_CsvParserStream();
     __exportStar(require_types2(), exports2);
@@ -42539,7 +42539,7 @@ var require_dayjs_min = __commonJS({
 // node_modules/exceljs/lib/csv/csv.js
 var require_csv = __commonJS({
   "node_modules/exceljs/lib/csv/csv.js"(exports2, module2) {
-    var fs = __require("fs");
+    var fs = __require("node:fs");
     var fastCsv = require_src3();
     var customParseFormat = require_customParseFormat();
     var utc = require_utc();
@@ -44023,10 +44023,10 @@ var require_minimatch = __commonJS({
 var require_readdir_glob = __commonJS({
   "node_modules/readdir-glob/index.js"(exports2, module2) {
     module2.exports = readdirGlob;
-    var fs = __require("fs");
-    var { EventEmitter } = __require("events");
+    var fs = __require("node:fs");
+    var { EventEmitter } = __require("node:events");
     var { Minimatch } = require_minimatch();
-    var { resolve } = __require("path");
+    var { resolve } = __require("node:path");
     function readdir(dir, strict) {
       return new Promise((resolve2, reject) => {
         fs.readdir(dir, { withFileTypes: true }, (err, files) => {
@@ -46104,7 +46104,7 @@ var require_async = __commonJS({
 // node_modules/graceful-fs/polyfills.js
 var require_polyfills = __commonJS({
   "node_modules/graceful-fs/polyfills.js"(exports2, module2) {
-    var constants = __require("constants");
+    var constants = __require("node:constants");
     var origCwd = process.cwd;
     var cwd = null;
     var platform = process.env.GRACEFUL_FS_PLATFORM || process.platform;
@@ -46392,7 +46392,7 @@ var require_polyfills = __commonJS({
 // node_modules/graceful-fs/legacy-streams.js
 var require_legacy_streams = __commonJS({
   "node_modules/graceful-fs/legacy-streams.js"(exports2, module2) {
-    var Stream = __require("stream").Stream;
+    var Stream = __require("node:stream").Stream;
     module2.exports = legacy;
     function legacy(fs) {
       return {
@@ -46511,11 +46511,11 @@ var require_clone = __commonJS({
 // node_modules/graceful-fs/graceful-fs.js
 var require_graceful_fs = __commonJS({
   "node_modules/graceful-fs/graceful-fs.js"(exports2, module2) {
-    var fs = __require("fs");
+    var fs = __require("node:fs");
     var polyfills = require_polyfills();
     var legacy = require_legacy_streams();
     var clone = require_clone();
-    var util = __require("util");
+    var util = __require("node:util");
     var gracefulQueue;
     var previousSymbol;
     if (typeof Symbol === "function" && typeof Symbol.for === "function") {
@@ -46574,7 +46574,7 @@ var require_graceful_fs = __commonJS({
       if (/\bgfs4\b/i.test(process.env.NODE_DEBUG || "")) {
         process.on("exit", function() {
           debug(fs[gracefulQueue]);
-          __require("assert").equal(fs[gracefulQueue].length, 0);
+          __require("node:assert").equal(fs[gracefulQueue].length, 0);
         });
       }
     }
@@ -46891,14 +46891,14 @@ var require_isarray2 = __commonJS({
 // node_modules/lazystream/node_modules/readable-stream/lib/internal/streams/stream.js
 var require_stream3 = __commonJS({
   "node_modules/lazystream/node_modules/readable-stream/lib/internal/streams/stream.js"(exports2, module2) {
-    module2.exports = __require("stream");
+    module2.exports = __require("node:stream");
   }
 });
 
 // node_modules/lazystream/node_modules/safe-buffer/index.js
 var require_safe_buffer3 = __commonJS({
   "node_modules/lazystream/node_modules/safe-buffer/index.js"(exports2, module2) {
-    var buffer = __require("buffer");
+    var buffer = __require("node:buffer");
     var Buffer2 = buffer.Buffer;
     function copyProps(src, dst) {
       for (var key in src) {
@@ -46962,7 +46962,7 @@ var require_BufferList2 = __commonJS({
       }
     }
     var Buffer2 = require_safe_buffer3().Buffer;
-    var util = __require("util");
+    var util = __require("node:util");
     function copyBuffer(src, target, offset) {
       src.copy(target, offset);
     }
@@ -47863,7 +47863,7 @@ var require_stream_readable3 = __commonJS({
     var isArray = require_isarray2();
     var Duplex;
     Readable.ReadableState = ReadableState;
-    var EE = __require("events").EventEmitter;
+    var EE = __require("node:events").EventEmitter;
     var EElistenerCount = function(emitter, type) {
       return emitter.listeners(type).length;
     };
@@ -47879,7 +47879,7 @@ var require_stream_readable3 = __commonJS({
     }
     var util = Object.create(require_util());
     util.inherits = require_inherits();
-    var debugUtil = __require("util");
+    var debugUtil = __require("node:util");
     var debug = void 0;
     if (debugUtil && debugUtil.debuglog) {
       debug = debugUtil.debuglog("stream");
@@ -48662,7 +48662,7 @@ var require_stream_passthrough3 = __commonJS({
 // node_modules/lazystream/node_modules/readable-stream/readable.js
 var require_readable3 = __commonJS({
   "node_modules/lazystream/node_modules/readable-stream/readable.js"(exports2, module2) {
-    var Stream = __require("stream");
+    var Stream = __require("node:stream");
     if (process.env.READABLE_STREAM === "disable" && Stream) {
       module2.exports = Stream;
       exports2 = module2.exports = Stream.Readable;
@@ -48694,7 +48694,7 @@ var require_passthrough = __commonJS({
 // node_modules/lazystream/lib/lazystream.js
 var require_lazystream = __commonJS({
   "node_modules/lazystream/lib/lazystream.js"(exports2, module2) {
-    var util = __require("util");
+    var util = __require("node:util");
     var PassThrough = require_passthrough();
     module2.exports = {
       Readable,
@@ -48955,14 +48955,14 @@ var require_isarray3 = __commonJS({
 // node_modules/archiver-utils/node_modules/readable-stream/lib/internal/streams/stream.js
 var require_stream4 = __commonJS({
   "node_modules/archiver-utils/node_modules/readable-stream/lib/internal/streams/stream.js"(exports2, module2) {
-    module2.exports = __require("stream");
+    module2.exports = __require("node:stream");
   }
 });
 
 // node_modules/archiver-utils/node_modules/safe-buffer/index.js
 var require_safe_buffer4 = __commonJS({
   "node_modules/archiver-utils/node_modules/safe-buffer/index.js"(exports2, module2) {
-    var buffer = __require("buffer");
+    var buffer = __require("node:buffer");
     var Buffer2 = buffer.Buffer;
     function copyProps(src, dst) {
       for (var key in src) {
@@ -49026,7 +49026,7 @@ var require_BufferList3 = __commonJS({
       }
     }
     var Buffer2 = require_safe_buffer4().Buffer;
-    var util = __require("util");
+    var util = __require("node:util");
     function copyBuffer(src, target, offset) {
       src.copy(target, offset);
     }
@@ -49927,7 +49927,7 @@ var require_stream_readable4 = __commonJS({
     var isArray = require_isarray3();
     var Duplex;
     Readable.ReadableState = ReadableState;
-    var EE = __require("events").EventEmitter;
+    var EE = __require("node:events").EventEmitter;
     var EElistenerCount = function(emitter, type) {
       return emitter.listeners(type).length;
     };
@@ -49943,7 +49943,7 @@ var require_stream_readable4 = __commonJS({
     }
     var util = Object.create(require_util());
     util.inherits = require_inherits();
-    var debugUtil = __require("util");
+    var debugUtil = __require("node:util");
     var debug = void 0;
     if (debugUtil && debugUtil.debuglog) {
       debug = debugUtil.debuglog("stream");
@@ -50726,7 +50726,7 @@ var require_stream_passthrough4 = __commonJS({
 // node_modules/archiver-utils/node_modules/readable-stream/readable.js
 var require_readable4 = __commonJS({
   "node_modules/archiver-utils/node_modules/readable-stream/readable.js"(exports2, module2) {
-    var Stream = __require("stream");
+    var Stream = __require("node:stream");
     if (process.env.READABLE_STREAM === "disable" && Stream) {
       module2.exports = Stream;
       exports2 = module2.exports = Stream.Readable;
@@ -51677,9 +51677,9 @@ var require_lodash13 = __commonJS({
 // node_modules/fs.realpath/old.js
 var require_old = __commonJS({
   "node_modules/fs.realpath/old.js"(exports2) {
-    var pathModule = __require("path");
+    var pathModule = __require("node:path");
     var isWindows = process.platform === "win32";
-    var fs = __require("fs");
+    var fs = __require("node:fs");
     var DEBUG = process.env.NODE_DEBUG && /fs/.test(process.env.NODE_DEBUG);
     function rethrow() {
       var callback;
@@ -51883,7 +51883,7 @@ var require_fs = __commonJS({
     realpath.realpathSync = realpathSync;
     realpath.monkeypatch = monkeypatch;
     realpath.unmonkeypatch = unmonkeypatch;
-    var fs = __require("fs");
+    var fs = __require("node:fs");
     var origRealpath = fs.realpath;
     var origRealpathSync = fs.realpathSync;
     var version2 = process.version;
@@ -52380,7 +52380,7 @@ var require_minimatch2 = __commonJS({
     minimatch.Minimatch = Minimatch;
     var path = (function() {
       try {
-        return __require("path");
+        return __require("node:path");
       } catch (e) {
       }
     })() || {
@@ -53078,8 +53078,8 @@ var require_common2 = __commonJS({
     function ownProp(obj2, field) {
       return Object.prototype.hasOwnProperty.call(obj2, field);
     }
-    var fs = __require("fs");
-    var path = __require("path");
+    var fs = __require("node:fs");
+    var path = __require("node:path");
     var minimatch = require_minimatch2();
     var isAbsolute = require_path_is_absolute();
     var Minimatch = minimatch.Minimatch;
@@ -53268,9 +53268,9 @@ var require_sync = __commonJS({
     var minimatch = require_minimatch2();
     var Minimatch = minimatch.Minimatch;
     var Glob = require_glob().Glob;
-    var util = __require("util");
-    var path = __require("path");
-    var assert = __require("assert");
+    var util = __require("node:util");
+    var path = __require("node:path");
+    var assert = __require("node:assert");
     var isAbsolute = require_path_is_absolute();
     var common = require_common2();
     var setopts = common.setopts;
@@ -53742,16 +53742,16 @@ var require_glob = __commonJS({
     var minimatch = require_minimatch2();
     var Minimatch = minimatch.Minimatch;
     var inherits2 = require_inherits();
-    var EE = __require("events").EventEmitter;
-    var path = __require("path");
-    var assert = __require("assert");
+    var EE = __require("node:events").EventEmitter;
+    var path = __require("node:path");
+    var assert = __require("node:assert");
     var isAbsolute = require_path_is_absolute();
     var globSync = require_sync();
     var common = require_common2();
     var setopts = common.setopts;
     var ownProp = common.ownProp;
     var inflight = require_inflight();
-    var util = __require("util");
+    var util = __require("node:util");
     var childrenIgnored = common.childrenIgnored;
     var isIgnored = common.isIgnored;
     var once = require_once();
@@ -54294,7 +54294,7 @@ var require_glob = __commonJS({
 var require_file = __commonJS({
   "node_modules/archiver-utils/file.js"(exports2, module2) {
     var fs = require_graceful_fs();
-    var path = __require("path");
+    var path = __require("node:path");
     var flatten = require_lodash10();
     var difference = require_lodash11();
     var union = require_lodash12();
@@ -54447,12 +54447,12 @@ var require_file = __commonJS({
 var require_archiver_utils = __commonJS({
   "node_modules/archiver-utils/index.js"(exports2, module2) {
     var fs = require_graceful_fs();
-    var path = __require("path");
-    var nutil = __require("util");
+    var path = __require("node:path");
+    var nutil = __require("node:util");
     var lazystream = require_lazystream();
     var normalizePath = require_normalize_path();
     var defaults = require_lodash9();
-    var Stream = __require("stream").Stream;
+    var Stream = __require("node:stream").Stream;
     var PassThrough = require_readable4().PassThrough;
     var utils = module2.exports = {};
     utils.file = require_file();
@@ -54564,7 +54564,7 @@ var require_archiver_utils = __commonJS({
 // node_modules/archiver/lib/error.js
 var require_error = __commonJS({
   "node_modules/archiver/lib/error.js"(exports2, module2) {
-    var util = __require("util");
+    var util = __require("node:util");
     var ERROR_CODES = {
       "ABORTED": "archive was aborted",
       "DIRECTORYDIRPATHREQUIRED": "diretory dirpath argument must be a non-empty string value",
@@ -54597,12 +54597,12 @@ var require_error = __commonJS({
 // node_modules/archiver/lib/core.js
 var require_core = __commonJS({
   "node_modules/archiver/lib/core.js"(exports2, module2) {
-    var fs = __require("fs");
+    var fs = __require("node:fs");
     var glob = require_readdir_glob();
     var async = require_async();
-    var path = __require("path");
+    var path = __require("node:path");
     var util = require_archiver_utils();
-    var inherits2 = __require("util").inherits;
+    var inherits2 = __require("node:util").inherits;
     var ArchiverError = require_error();
     var Transform = require_readable2().Transform;
     var win32 = process.platform === "win32";
@@ -55410,7 +55410,7 @@ var require_constants3 = __commonJS({
 // node_modules/compress-commons/lib/archivers/zip/zip-archive-entry.js
 var require_zip_archive_entry = __commonJS({
   "node_modules/compress-commons/lib/archivers/zip/zip-archive-entry.js"(exports2, module2) {
-    var inherits2 = __require("util").inherits;
+    var inherits2 = __require("node:util").inherits;
     var normalizePath = require_normalize_path();
     var ArchiveEntry = require_archive_entry();
     var GeneralPurposeBit = require_general_purpose_bit();
@@ -55585,7 +55585,7 @@ var require_zip_archive_entry = __commonJS({
 // node_modules/compress-commons/lib/util/index.js
 var require_util3 = __commonJS({
   "node_modules/compress-commons/lib/util/index.js"(exports2, module2) {
-    var Stream = __require("stream").Stream;
+    var Stream = __require("node:stream").Stream;
     var PassThrough = require_readable2().PassThrough;
     var util = module2.exports = {};
     util.isStream = function(source) {
@@ -55609,7 +55609,7 @@ var require_util3 = __commonJS({
 // node_modules/compress-commons/lib/archivers/archive-output-stream.js
 var require_archive_output_stream = __commonJS({
   "node_modules/compress-commons/lib/archivers/archive-output-stream.js"(exports2, module2) {
-    var inherits2 = __require("util").inherits;
+    var inherits2 = __require("node:util").inherits;
     var Transform = require_readable2().Transform;
     var ArchiveEntry = require_archive_entry();
     var util = require_util3();
@@ -55696,7 +55696,7 @@ var require_archive_output_stream = __commonJS({
 // node_modules/buffer-crc32/index.js
 var require_buffer_crc32 = __commonJS({
   "node_modules/buffer-crc32/index.js"(exports2, module2) {
-    var Buffer2 = __require("buffer").Buffer;
+    var Buffer2 = __require("node:buffer").Buffer;
     var CRC_TABLE = [
       0,
       1996959894,
@@ -56138,7 +56138,7 @@ var require_crc32_stream = __commonJS({
 var require_deflate_crc32_stream = __commonJS({
   "node_modules/crc32-stream/lib/deflate-crc32-stream.js"(exports2, module2) {
     "use strict";
-    var { DeflateRaw } = __require("zlib");
+    var { DeflateRaw } = __require("node:zlib");
     var crc32 = require_crc323();
     var DeflateCRC32Stream = class extends DeflateRaw {
       constructor(options) {
@@ -56195,7 +56195,7 @@ var require_lib5 = __commonJS({
 // node_modules/compress-commons/lib/archivers/zip/zip-archive-output-stream.js
 var require_zip_archive_output_stream = __commonJS({
   "node_modules/compress-commons/lib/archivers/zip/zip-archive-output-stream.js"(exports2, module2) {
-    var inherits2 = __require("util").inherits;
+    var inherits2 = __require("node:util").inherits;
     var crc32 = require_buffer_crc32();
     var { CRC32Stream } = require_lib5();
     var { DeflateCRC32Stream } = require_lib5();
@@ -56496,7 +56496,7 @@ var require_compress_commons = __commonJS({
 var require_file2 = __commonJS({
   "node_modules/zip-stream/node_modules/archiver-utils/file.js"(exports2, module2) {
     var fs = require_graceful_fs();
-    var path = __require("path");
+    var path = __require("node:path");
     var flatten = require_lodash10();
     var difference = require_lodash11();
     var union = require_lodash12();
@@ -56649,11 +56649,11 @@ var require_file2 = __commonJS({
 var require_archiver_utils2 = __commonJS({
   "node_modules/zip-stream/node_modules/archiver-utils/index.js"(exports2, module2) {
     var fs = require_graceful_fs();
-    var path = __require("path");
+    var path = __require("node:path");
     var lazystream = require_lazystream();
     var normalizePath = require_normalize_path();
     var defaults = require_lodash9();
-    var Stream = __require("stream").Stream;
+    var Stream = __require("node:stream").Stream;
     var PassThrough = require_readable2().PassThrough;
     var utils = module2.exports = {};
     utils.file = require_file2();
@@ -56763,7 +56763,7 @@ var require_archiver_utils2 = __commonJS({
 // node_modules/zip-stream/index.js
 var require_zip_stream2 = __commonJS({
   "node_modules/zip-stream/index.js"(exports2, module2) {
-    var inherits2 = __require("util").inherits;
+    var inherits2 = __require("node:util").inherits;
     var ZipArchiveOutputStream = require_compress_commons().ZipArchiveOutputStream;
     var ZipArchiveEntry = require_compress_commons().ZipArchiveEntry;
     var util = require_archiver_utils2();
@@ -56907,7 +56907,7 @@ var require_zip = __commonJS({
 var require_BufferList4 = __commonJS({
   "node_modules/bl/BufferList.js"(exports2, module2) {
     "use strict";
-    var { Buffer: Buffer2 } = __require("buffer");
+    var { Buffer: Buffer2 } = __require("node:buffer");
     var symbol = /* @__PURE__ */ Symbol.for("BufferList");
     function BufferList(buf) {
       if (!(this instanceof BufferList)) {
@@ -57518,7 +57518,7 @@ var require_headers = __commonJS({
 // node_modules/tar-stream/extract.js
 var require_extract = __commonJS({
   "node_modules/tar-stream/extract.js"(exports2, module2) {
-    var util = __require("util");
+    var util = __require("node:util");
     var bl = require_bl();
     var headers = require_headers();
     var Writable = require_readable2().Writable;
@@ -57734,7 +57734,7 @@ var require_extract = __commonJS({
 // node_modules/fs-constants/index.js
 var require_fs_constants = __commonJS({
   "node_modules/fs-constants/index.js"(exports2, module2) {
-    module2.exports = __require("fs").constants || __require("constants");
+    module2.exports = __require("node:fs").constants || __require("node:constants");
   }
 });
 
@@ -57830,7 +57830,7 @@ var require_pack = __commonJS({
     var alloc = Buffer.alloc;
     var Readable = require_readable2().Readable;
     var Writable = require_readable2().Writable;
-    var StringDecoder = __require("string_decoder").StringDecoder;
+    var StringDecoder = __require("node:string_decoder").StringDecoder;
     var headers = require_headers();
     var DMODE = parseInt("755", 8);
     var FMODE = parseInt("644", 8);
@@ -58047,7 +58047,7 @@ var require_tar_stream = __commonJS({
 // node_modules/archiver/lib/plugins/tar.js
 var require_tar = __commonJS({
   "node_modules/archiver/lib/plugins/tar.js"(exports2, module2) {
-    var zlib = __require("zlib");
+    var zlib = __require("node:zlib");
     var engine = require_tar_stream();
     var util = require_archiver_utils();
     var Tar = function(options) {
@@ -58125,7 +58125,7 @@ var require_tar = __commonJS({
 // node_modules/archiver/lib/plugins/json.js
 var require_json = __commonJS({
   "node_modules/archiver/lib/plugins/json.js"(exports2, module2) {
-    var inherits2 = __require("util").inherits;
+    var inherits2 = __require("node:util").inherits;
     var Transform = require_readable2().Transform;
     var crc32 = require_buffer_crc32();
     var util = require_archiver_utils();
@@ -58983,7 +58983,7 @@ var require_worksheet_writer = __commonJS({
 // node_modules/exceljs/lib/stream/xlsx/workbook-writer.js
 var require_workbook_writer = __commonJS({
   "node_modules/exceljs/lib/stream/xlsx/workbook-writer.js"(exports2, module2) {
-    var fs = __require("fs");
+    var fs = __require("node:fs");
     var Archiver = require_archiver();
     var StreamBuf = require_stream_buf();
     var RelType = require_rel_type();
@@ -59283,7 +59283,7 @@ var require_workbook_writer = __commonJS({
 var require_listenercount = __commonJS({
   "node_modules/listenercount/index.js"(exports2, module2) {
     "use strict";
-    var listenerCount = __require("events").listenerCount;
+    var listenerCount = __require("node:events").listenerCount;
     listenerCount = listenerCount || function(ee, event) {
       var listeners = ee && ee._events && ee._events[event];
       if (Array.isArray(listeners)) {
@@ -60938,7 +60938,7 @@ var require_define_properties = __commonJS({
 // node_modules/object-inspect/util.inspect.js
 var require_util_inspect = __commonJS({
   "node_modules/object-inspect/util.inspect.js"(exports2, module2) {
-    module2.exports = __require("util").inspect;
+    module2.exports = __require("node:util").inspect;
   }
 });
 
@@ -66176,7 +66176,7 @@ var require_traverse = __commonJS({
 var require_chainsaw = __commonJS({
   "node_modules/chainsaw/index.js"(exports2, module2) {
     var Traverse = require_traverse();
-    var EventEmitter = __require("events").EventEmitter;
+    var EventEmitter = __require("node:events").EventEmitter;
     module2.exports = Chainsaw;
     function Chainsaw(builder) {
       var saw = Chainsaw.saw(builder, {});
@@ -66536,10 +66536,10 @@ var require_vars = __commonJS({
 var require_binary = __commonJS({
   "node_modules/binary/index.js"(exports2, module2) {
     var Chainsaw = require_chainsaw();
-    var EventEmitter = __require("events").EventEmitter;
+    var EventEmitter = __require("node:events").EventEmitter;
     var Buffers = require_buffers();
     var Vars = require_vars();
-    var Stream = __require("stream").Stream;
+    var Stream = __require("node:stream").Stream;
     exports2 = module2.exports = function(bufOrEm, eventName) {
       if (Buffer.isBuffer(bufOrEm)) {
         return exports2.parse(bufOrEm);
@@ -71945,7 +71945,7 @@ var require_bluebird = __commonJS({
 // node_modules/unzipper/lib/Buffer.js
 var require_Buffer = __commonJS({
   "node_modules/unzipper/lib/Buffer.js"(exports2, module2) {
-    var Buffer2 = __require("buffer").Buffer;
+    var Buffer2 = __require("node:buffer").Buffer;
     if (Buffer2.from === void 0) {
       Buffer2.from = function(a, b, c) {
         return new Buffer2(a, b, c);
@@ -71969,14 +71969,14 @@ var require_isarray5 = __commonJS({
 // node_modules/unzipper/node_modules/readable-stream/lib/internal/streams/stream.js
 var require_stream5 = __commonJS({
   "node_modules/unzipper/node_modules/readable-stream/lib/internal/streams/stream.js"(exports2, module2) {
-    module2.exports = __require("stream");
+    module2.exports = __require("node:stream");
   }
 });
 
 // node_modules/unzipper/node_modules/safe-buffer/index.js
 var require_safe_buffer5 = __commonJS({
   "node_modules/unzipper/node_modules/safe-buffer/index.js"(exports2, module2) {
-    var buffer = __require("buffer");
+    var buffer = __require("node:buffer");
     var Buffer2 = buffer.Buffer;
     function copyProps(src, dst) {
       for (var key in src) {
@@ -72040,7 +72040,7 @@ var require_BufferList5 = __commonJS({
       }
     }
     var Buffer2 = require_safe_buffer5().Buffer;
-    var util = __require("util");
+    var util = __require("node:util");
     function copyBuffer(src, target, offset) {
       src.copy(target, offset);
     }
@@ -72941,7 +72941,7 @@ var require_stream_readable5 = __commonJS({
     var isArray = require_isarray5();
     var Duplex;
     Readable.ReadableState = ReadableState;
-    var EE = __require("events").EventEmitter;
+    var EE = __require("node:events").EventEmitter;
     var EElistenerCount = function(emitter, type) {
       return emitter.listeners(type).length;
     };
@@ -72957,7 +72957,7 @@ var require_stream_readable5 = __commonJS({
     }
     var util = Object.create(require_util());
     util.inherits = require_inherits();
-    var debugUtil = __require("util");
+    var debugUtil = __require("node:util");
     var debug = void 0;
     if (debugUtil && debugUtil.debuglog) {
       debug = debugUtil.debuglog("stream");
@@ -73740,7 +73740,7 @@ var require_stream_passthrough5 = __commonJS({
 // node_modules/unzipper/node_modules/readable-stream/readable.js
 var require_readable5 = __commonJS({
   "node_modules/unzipper/node_modules/readable-stream/readable.js"(exports2, module2) {
-    var Stream = __require("stream");
+    var Stream = __require("node:stream");
     if (process.env.READABLE_STREAM === "disable" && Stream) {
       module2.exports = Stream;
       exports2 = module2.exports = Stream.Readable;
@@ -73765,9 +73765,9 @@ var require_readable5 = __commonJS({
 // node_modules/unzipper/lib/PullStream.js
 var require_PullStream = __commonJS({
   "node_modules/unzipper/lib/PullStream.js"(exports2, module2) {
-    var Stream = __require("stream");
+    var Stream = __require("node:stream");
     var Promise2 = require_bluebird();
-    var util = __require("util");
+    var util = __require("node:util");
     var Buffer2 = require_Buffer();
     var strFunction = "function";
     if (!Stream.Writable || !Stream.Writable.prototype.destroy)
@@ -73885,8 +73885,8 @@ var require_PullStream = __commonJS({
 // node_modules/unzipper/lib/NoopStream.js
 var require_NoopStream = __commonJS({
   "node_modules/unzipper/lib/NoopStream.js"(exports2, module2) {
-    var Stream = __require("stream");
-    var util = __require("util");
+    var Stream = __require("node:stream");
+    var util = __require("node:util");
     if (!Stream.Writable || !Stream.Writable.prototype.destroy)
       Stream = require_readable5();
     function NoopStream() {
@@ -73907,7 +73907,7 @@ var require_NoopStream = __commonJS({
 var require_BufferStream = __commonJS({
   "node_modules/unzipper/lib/BufferStream.js"(exports2, module2) {
     var Promise2 = require_bluebird();
-    var Stream = __require("stream");
+    var Stream = __require("node:stream");
     var Buffer2 = require_Buffer();
     if (!Stream.Writable || !Stream.Writable.prototype.destroy)
       Stream = require_readable5();
@@ -73971,9 +73971,9 @@ var require_parseDateTime = __commonJS({
 // node_modules/unzipper/lib/parse.js
 var require_parse = __commonJS({
   "node_modules/unzipper/lib/parse.js"(exports2, module2) {
-    var util = __require("util");
-    var zlib = __require("zlib");
-    var Stream = __require("stream");
+    var util = __require("node:util");
+    var zlib = __require("node:zlib");
+    var Stream = __require("node:stream");
     var binary = require_binary();
     var Promise2 = require_bluebird();
     var PullStream = require_PullStream();
@@ -74178,14 +74178,14 @@ var require_isarray6 = __commonJS({
 // node_modules/duplexer2/node_modules/readable-stream/lib/internal/streams/stream.js
 var require_stream6 = __commonJS({
   "node_modules/duplexer2/node_modules/readable-stream/lib/internal/streams/stream.js"(exports2, module2) {
-    module2.exports = __require("stream");
+    module2.exports = __require("node:stream");
   }
 });
 
 // node_modules/duplexer2/node_modules/safe-buffer/index.js
 var require_safe_buffer6 = __commonJS({
   "node_modules/duplexer2/node_modules/safe-buffer/index.js"(exports2, module2) {
-    var buffer = __require("buffer");
+    var buffer = __require("node:buffer");
     var Buffer2 = buffer.Buffer;
     function copyProps(src, dst) {
       for (var key in src) {
@@ -74249,7 +74249,7 @@ var require_BufferList6 = __commonJS({
       }
     }
     var Buffer2 = require_safe_buffer6().Buffer;
-    var util = __require("util");
+    var util = __require("node:util");
     function copyBuffer(src, target, offset) {
       src.copy(target, offset);
     }
@@ -75150,7 +75150,7 @@ var require_stream_readable6 = __commonJS({
     var isArray = require_isarray6();
     var Duplex;
     Readable.ReadableState = ReadableState;
-    var EE = __require("events").EventEmitter;
+    var EE = __require("node:events").EventEmitter;
     var EElistenerCount = function(emitter, type) {
       return emitter.listeners(type).length;
     };
@@ -75166,7 +75166,7 @@ var require_stream_readable6 = __commonJS({
     }
     var util = Object.create(require_util());
     util.inherits = require_inherits();
-    var debugUtil = __require("util");
+    var debugUtil = __require("node:util");
     var debug = void 0;
     if (debugUtil && debugUtil.debuglog) {
       debug = debugUtil.debuglog("stream");
@@ -75949,7 +75949,7 @@ var require_stream_passthrough6 = __commonJS({
 // node_modules/duplexer2/node_modules/readable-stream/readable.js
 var require_readable6 = __commonJS({
   "node_modules/duplexer2/node_modules/readable-stream/readable.js"(exports2, module2) {
-    var Stream = __require("stream");
+    var Stream = __require("node:stream");
     if (process.env.READABLE_STREAM === "disable" && Stream) {
       module2.exports = Stream;
       exports2 = module2.exports = Stream.Readable;
@@ -76039,7 +76039,7 @@ var require_duplexer2 = __commonJS({
 // node_modules/unzipper/lib/parseOne.js
 var require_parseOne = __commonJS({
   "node_modules/unzipper/lib/parseOne.js"(exports2, module2) {
-    var Stream = __require("stream");
+    var Stream = __require("node:stream");
     var Parse = require_parse();
     var duplexer2 = require_duplexer2();
     var BufferStream = require_BufferStream();
@@ -76090,7 +76090,7 @@ var require_parseOne = __commonJS({
 var require_abstract = __commonJS({
   "node_modules/fstream/lib/abstract.js"(exports2, module2) {
     module2.exports = Abstract;
-    var Stream = __require("stream").Stream;
+    var Stream = __require("node:stream").Stream;
     var inherits2 = require_inherits();
     function Abstract() {
       Stream.call(this);
@@ -76240,9 +76240,9 @@ var require_dir_reader = __commonJS({
     module2.exports = DirReader;
     var fs = require_graceful_fs();
     var inherits2 = require_inherits();
-    var path = __require("path");
+    var path = __require("node:path");
     var Reader = require_reader();
-    var assert = __require("assert").ok;
+    var assert = __require("node:assert").ok;
     inherits2(DirReader, Reader);
     function DirReader(props) {
       var self2 = this;
@@ -76643,9 +76643,9 @@ var require_reader = __commonJS({
   "node_modules/fstream/lib/reader.js"(exports2, module2) {
     module2.exports = Reader;
     var fs = require_graceful_fs();
-    var Stream = __require("stream").Stream;
+    var Stream = __require("node:stream").Stream;
     var inherits2 = require_inherits();
-    var path = __require("path");
+    var path = __require("node:path");
     var getType = require_get_type();
     var hardLinks = Reader.hardLinks = {};
     var Abstract = require_abstract();
@@ -76828,9 +76828,9 @@ var require_rimraf = __commonJS({
   "node_modules/rimraf/rimraf.js"(exports2, module2) {
     module2.exports = rimraf;
     rimraf.sync = rimrafSync;
-    var assert = __require("assert");
-    var path = __require("path");
-    var fs = __require("fs");
+    var assert = __require("node:assert");
+    var path = __require("node:path");
+    var fs = __require("node:fs");
     var glob = void 0;
     try {
       glob = require_glob();
@@ -77119,8 +77119,8 @@ var require_rimraf = __commonJS({
 // node_modules/mkdirp/index.js
 var require_mkdirp = __commonJS({
   "node_modules/mkdirp/index.js"(exports2, module2) {
-    var path = __require("path");
-    var fs = __require("fs");
+    var path = __require("node:path");
+    var fs = __require("node:fs");
     var _0777 = parseInt("0777", 8);
     module2.exports = mkdirP.mkdirp = mkdirP.mkdirP = mkdirP;
     function mkdirP(p, opts, f, made) {
@@ -77267,7 +77267,7 @@ var require_dir_writer = __commonJS({
     var Writer = require_writer();
     var inherits2 = require_inherits();
     var mkdir = require_mkdirp();
-    var path = __require("path");
+    var path = __require("node:path");
     var collect = require_collect();
     inherits2(DirWriter, Writer);
     function DirWriter(props) {
@@ -77383,7 +77383,7 @@ var require_link_writer = __commonJS({
     var fs = require_graceful_fs();
     var Writer = require_writer();
     var inherits2 = require_inherits();
-    var path = __require("path");
+    var path = __require("node:path");
     var rimraf = require_rimraf();
     inherits2(LinkWriter, Writer);
     function LinkWriter(props) {
@@ -77541,7 +77541,7 @@ var require_proxy_writer = __commonJS({
     var getType = require_get_type();
     var inherits2 = require_inherits();
     var collect = require_collect();
-    var fs = __require("fs");
+    var fs = __require("node:fs");
     inherits2(ProxyWriter, Writer);
     function ProxyWriter(props) {
       var self2 = this;
@@ -77628,7 +77628,7 @@ var require_writer = __commonJS({
     var inherits2 = require_inherits();
     var rimraf = require_rimraf();
     var mkdir = require_mkdirp();
-    var path = __require("path");
+    var path = __require("node:path");
     var umask = process.platform === "win32" ? 0 : process.umask();
     var getType = require_get_type();
     var Abstract = require_abstract();
@@ -77927,8 +77927,8 @@ var require_extract2 = __commonJS({
     module2.exports = Extract;
     var Parse = require_parse();
     var Writer = require_fstream().Writer;
-    var path = __require("path");
-    var stream = __require("stream");
+    var path = __require("node:path");
+    var stream = __require("node:stream");
     var duplexer2 = require_duplexer2();
     var Promise2 = require_bluebird();
     function Extract(opts) {
@@ -79222,7 +79222,7 @@ var require_BigInteger = __commonJS({
 var require_Decrypt = __commonJS({
   "node_modules/unzipper/lib/Decrypt.js"(exports2, module2) {
     var bigInt = require_BigInteger();
-    var Stream = __require("stream");
+    var Stream = __require("node:stream");
     if (!Stream.Writable || !Stream.Writable.prototype.destroy)
       Stream = require_readable5();
     var table;
@@ -79283,9 +79283,9 @@ var require_unzip = __commonJS({
     var Promise2 = require_bluebird();
     var Decrypt = require_Decrypt();
     var PullStream = require_PullStream();
-    var Stream = __require("stream");
+    var Stream = __require("node:stream");
     var binary = require_binary();
-    var zlib = __require("zlib");
+    var zlib = __require("node:zlib");
     var parseExtraField = require_parseExtraField();
     var Buffer2 = require_Buffer();
     var parseDateTime = require_parseDateTime();
@@ -79374,7 +79374,7 @@ var require_directory = __commonJS({
     var BufferStream = require_BufferStream();
     var parseExtraField = require_parseExtraField();
     var Buffer2 = require_Buffer();
-    var path = __require("path");
+    var path = __require("node:path");
     var Writer = require_fstream().Writer;
     var parseDateTime = require_parseDateTime();
     var signature = Buffer2.alloc(4);
@@ -79504,7 +79504,7 @@ var require_Open = __commonJS({
     var fs = require_graceful_fs();
     var Promise2 = require_bluebird();
     var directory = require_directory();
-    var Stream = __require("stream");
+    var Stream = __require("node:stream");
     if (!Stream.Writable || !Stream.Writable.prototype.destroy)
       Stream = require_readable5();
     module2.exports = {
@@ -79613,10 +79613,10 @@ var require_unzip2 = __commonJS({
 // node_modules/tmp/lib/tmp.js
 var require_tmp = __commonJS({
   "node_modules/tmp/lib/tmp.js"(exports2, module2) {
-    var fs = __require("fs");
-    var os = __require("os");
-    var path = __require("path");
-    var crypto5 = __require("crypto");
+    var fs = __require("node:fs");
+    var os = __require("node:os");
+    var path = __require("node:path");
+    var crypto5 = __require("node:crypto");
     var _c = { fs: fs.constants, os: os.constants };
     var RANDOM_CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
     var TEMPLATE_PATTERN = /XXXXXX/;
@@ -80034,7 +80034,7 @@ var require_iterate_stream = __commonJS({
 // node_modules/exceljs/lib/stream/xlsx/worksheet-reader.js
 var require_worksheet_reader = __commonJS({
   "node_modules/exceljs/lib/stream/xlsx/worksheet-reader.js"(exports2, module2) {
-    var { EventEmitter } = __require("events");
+    var { EventEmitter } = __require("node:events");
     var parseSax = require_parse_sax();
     var _2 = require_under_dash();
     var utils = require_utils4();
@@ -80369,7 +80369,7 @@ var require_worksheet_reader = __commonJS({
 // node_modules/exceljs/lib/stream/xlsx/hyperlink-reader.js
 var require_hyperlink_reader = __commonJS({
   "node_modules/exceljs/lib/stream/xlsx/hyperlink-reader.js"(exports2, module2) {
-    var { EventEmitter } = __require("events");
+    var { EventEmitter } = __require("node:events");
     var parseSax = require_parse_sax();
     var Enums = require_enums();
     var RelType = require_rel_type();
@@ -80448,10 +80448,10 @@ var require_hyperlink_reader = __commonJS({
 // node_modules/exceljs/lib/stream/xlsx/workbook-reader.js
 var require_workbook_reader = __commonJS({
   "node_modules/exceljs/lib/stream/xlsx/workbook-reader.js"(exports2, module2) {
-    var fs = __require("fs");
-    var { EventEmitter } = __require("events");
+    var fs = __require("node:fs");
+    var { EventEmitter } = __require("node:events");
     var { PassThrough, Readable } = require_readable2();
-    var nodeStream = __require("stream");
+    var nodeStream = __require("node:stream");
     var unzip = require_unzip2();
     var tmp = require_tmp();
     var iterateStream = require_iterate_stream();
@@ -80788,9 +80788,9 @@ var require_excel2 = __commonJS({
   "electron/lib/excel.js"(exports2, module2) {
     "use strict";
     var ExcelJS = require_excel();
-    var path = __require("path");
-    var fs = __require("fs");
-    var { Readable } = __require("stream");
+    var path = __require("node:path");
+    var fs = __require("node:fs");
+    var { Readable } = __require("node:stream");
     var NAVY = "FF132840";
     var GOLD = "FFD6B67C";
     var HEADER_ALIASES = {
@@ -81042,8 +81042,8 @@ var require_excel2 = __commonJS({
 var require_printing = __commonJS({
   "electron/lib/printing.js"(exports2, module2) {
     "use strict";
-    var path = __require("path");
-    var { pathToFileURL } = __require("url");
+    var path = __require("node:path");
+    var { pathToFileURL } = __require("node:url");
     var esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     function fontFaces(fontBase) {
       const base = fontBase || `${pathToFileURL(path.join(__dirname, "..", "assets", "fonts")).href}/`;
@@ -81218,9 +81218,9 @@ var require_package = __commonJS({
 var require_handlers = __commonJS({
   "electron/lib/handlers.js"(exports2, module2) {
     "use strict";
-    var fs = __require("fs");
-    var os = __require("os");
-    var path = __require("path");
+    var fs = __require("node:fs");
+    var os = __require("node:os");
+    var path = __require("node:path");
     var QRCode = require_lib();
     var { AppError } = require_services();
     var { readTeachersBuffer, templateBuffer, reportBuffer } = require_excel2();
@@ -81411,8 +81411,8 @@ var require_handlers = __commonJS({
 var require_backup = __commonJS({
   "electron/lib/backup.js"(exports2, module2) {
     "use strict";
-    var fs = __require("fs");
-    var path = __require("path");
+    var fs = __require("node:fs");
+    var path = __require("node:path");
     var T = require_time();
     var { encrypt: encrypt2, decrypt, isEncrypted, encryptWithPassword, decryptWithPassword: decryptWithPassword2, isPasswordContainer } = require_crypto();
     var { Store: Store2 } = require_db();
