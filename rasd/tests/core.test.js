@@ -236,6 +236,9 @@ test('late reasons', async () => {
   assert.equal(day.rows[0].reason, 'موعد طبي');
   const row = app.dailySummary({ from: '2026-12-06', to: '2026-12-06' }).rows.find((r) => r.teacher_id === b.id);
   assert.equal(row.late_reason, 'موعد طبي');
+  const lr = app.listAttendance({ from: '2026-12-06', to: '2026-12-06' });
+  assert.equal(lr.find((r) => r.teacher_id === b.id).late_reason, 'موعد طبي');
+  assert.equal(lr.find((r) => r.teacher_id === a.id).late_reason, null);
   app.setLateReason({ date: '2026-12-06', teacher_ids: [b.id], reason: '' }, admin);
   assert.equal(app.lateDay({ date: '2026-12-06' }).rows[0].reason, null);
   assert.equal(app.listAudit({ action: 'late.' }).length, 3);

@@ -43,12 +43,13 @@ export default function Attendance() {
     { key: 'personal_no', label: t('personal_no'), type: 'text-id', render: (r) => <span className="font-mono tabular-nums">{r.personal_no}</span> },
     { key: 'name', label: t('teacher'), align: 'start', render: (r) => <span className="font-semibold">{r.name}</span> },
     { key: 'subject', label: t('subject') },
-    { key: 'school', label: t('school'), defaultHidden: true },
+    { key: 'school', label: t('school') },
     { key: 'check_in', label: t('check_in'), value: (r) => hm(r.check_in), render: (r) => <span className="font-semibold tabular-nums text-ok-600 dark:text-emerald-300">{hm(r.check_in)}</span> },
     { key: 'check_out', label: t('check_out'), value: (r) => hm(r.check_out), render: (r) => <span className="font-semibold tabular-nums text-bad-500">{hm(r.check_out)}</span> },
     { key: 'minutes', label: t('duration'), value: (r) => r.minutes, exportValue: (r) => (r.minutes == null ? '' : dur(r.minutes)), render: (r) => <span className="tabular-nums">{r.minutes == null ? '—' : dur(r.minutes)}</span> },
     { key: 'status', label: t('status'), value: (r) => t(`s_${r.status}`), render: (r) => <Badge tone={statusTone[r.status]}>{t(`s_${r.status}`)}</Badge> },
     { key: 'source', label: t('source'), value: (r) => (r.source ? t(`src_${r.source}`) : (r.marked_by || '')), render: (r) => <span className="text-xs text-navy-400">{r.source ? t(`src_${r.source}`) : (r.marked_by || '')}</span> },
+    { key: 'late_reason', label: t('col_late_reason'), value: (r) => [r.late_reason, r.late_notes].filter(Boolean).join(' — '), render: (r) => (r.late_reason ? <span className="text-xs">{r.late_reason}{r.late_notes ? <span className="text-navy-400"> — {r.late_notes}</span> : null}</span> : '') },
     { key: 'early_reason', label: t('col_early_reason'), value: (r) => [r.early_reason, r.early_notes].filter(Boolean).join(' — '), render: (r) => (r.early_reason ? <span className="text-xs">{r.early_reason}{r.early_notes ? <span className="text-navy-400"> — {r.early_notes}</span> : null}</span> : '') },
     { key: 'notes', label: t('notes'), defaultHidden: true },
     canEdit && {
@@ -86,7 +87,7 @@ export default function Attendance() {
           <div className="ms-auto flex items-center gap-2 rounded-xl bg-bad-500/10 px-3 py-2 text-xs font-medium text-bad-500"><AlertTriangle className="size-4" />{t('a_approveHint')}</div>
         )}
       </div>
-      <DataTable id="attendance" columns={columns} rows={shownRows} selectable={canEdit} selected={sel} onSelect={setSel}
+      <DataTable id="attendance-v2" columns={columns} rows={shownRows} selectable={canEdit} selected={sel} onSelect={setSel}
         toolbar={canEdit && selectedOpen.length > 0 && <Button size="sm" variant="gold" icon={Clock4} onClick={() => setBulk(true)}>{t('a_closeSelected')} ({selectedOpen.length})</Button>}
         exportInfo={{ title: f.status === 'absent' ? t('a_absentList') : t('a_title'), fileName: f.status === 'absent' ? 'absent-list' : 'attendance', meta: [[t('r_period'), `${f.from ? fmtDate(f.from, lang) : '…'} – ${f.to ? fmtDate(f.to, lang) : '…'}`], ...(subjects ? [[t('subject'), subjects.join('، ') || '—']] : [])] }} />
 

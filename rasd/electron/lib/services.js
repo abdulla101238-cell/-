@@ -761,8 +761,13 @@ class Rasd {
     if (q) { where.push('(t.name LIKE ? OR t.personal_no LIKE ?)'); p.push(`%${q}%`, `%${normalizeDigits(q)}%`); }
     p.push(Math.min(Number(limit) || 5000, 50000));
     return this.s.all(`
-      SELECT a.*, t.name, t.personal_no, t.school, t.subject, t.group_name
+      SELECT a.*, t.name, t.personal_no, t.school, t.subject, t.group_name,
+        CASE WHEN a.id = (SELECT x.id FROM attendance x WHERE x.teacher_id = a.teacher_id AND x.date = a.date AND x.deleted = 0
+          ORDER BY COALESCE(x.check_in, x.check_out), x.id LIMIT 1) THEN lr.reason END AS late_reason,
+        CASE WHEN a.id = (SELECT x.id FROM attendance x WHERE x.teacher_id = a.teacher_id AND x.date = a.date AND x.deleted = 0
+          ORDER BY COALESCE(x.check_in, x.check_out), x.id LIMIT 1) THEN lr.notes END AS late_notes
       FROM attendance a JOIN teachers t ON t.id = a.teacher_id
+      LEFT JOIN late_reasons lr ON lr.teacher_id = a.teacher_id AND lr.date = a.date
       ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
       ORDER BY a.date DESC, COALESCE(a.check_in, a.check_out) DESC LIMIT ?`, p)
       .map((r) => ({ ...r, minutes: r.status === 'closed' ? T.diffMinutes(r.check_in, r.check_out) : null }));
